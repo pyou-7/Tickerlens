@@ -1,6 +1,63 @@
 # Project Status
 
-This file is a living document. Update it as decisions are made or phases shift.
+This file is a living document. The sections above "Recent decisions" describe the app that ships. Everything from "Recent decisions" downward is an append-only log (batches through 310, 2026-11-24). That log was not rewritten in the 2026-12-01 docs refresh.
+
+Checked against the tree on 2026-12-01: `pyproject.toml`, `requirements.txt`, `src/tickerlens/main.py`, `auth.py`, `config.py`, `routes/company.py`, `models/database.py`, `Dockerfile`, `entrypoint.sh`, `alembic/versions/`, and the committed `tickerlens.db`.
+
+---
+
+## Current Phase
+
+**Shipped research app on Railway.**
+
+Tickerlens reads US public-company filings from SEC EDGAR, stores them in SQLite, and serves a FastAPI + Jinja2 site: company overview, time slicer, same-company compare, head-to-head compare, watchlist (notes and tags), search, earnings calendar, per-company news, a rules-based Invest / Swing / Watch / Avoid briefing, a valuation signal, and a 5-year DCF sensitivity panel. A shared passcode gates the public site. Phone use is a PWA with a Home / Search / Calendar tab bar.
+
+The original phase plan in the PRD (single-company UI, then search and watchlist, then calendar, then AI, then news) is behind the code. The rules-based briefing and the news page are in the tree. There is no newer phase name after batch 310.
+
+What the process actually runs:
+
+- Python 3.12, FastAPI, Jinja2, HTMX, Alpine.js, Tailwind and Plotly from CDNs.
+- SQLite, SQLAlchemy 2, Alembic. Startup calls `create_tables()` and `ensure_schema()`.
+- Dependencies in `pyproject.toml` and `requirements.txt`: alembic, fastapi, httpx, ipykernel, jinja2, pandas, pydantic, pydantic-settings, python-dotenv, python-multipart, sqlalchemy, uvicorn, yfinance. Dev: pytest.
+- Absent from those files: a Postgres driver, APScheduler, the Anthropic SDK, WeasyPrint, a Finnhub client.
+- Alembic head in the repo: `04ce7a6b3d14` (guidance and transcript columns). The committed seed is stamped `8b2d4f6a1c93` and already contains those columns plus later model-only columns. Counted in that file: 303 companies, 2,559 quarterly rows.
+- `tests/` contains 2,651 `def test_` functions and no parametrize marks. The docs refresh did not run the suite.
+- Routes, env var names, and the passcode are listed in `README.md` and `docs/AGENT_HANDOFF.md`.
+
+---
+
+## What's next
+
+No entry after batch 310 names a next feature. Search, watchlist, range and compare, ZIP downloads, the earnings calendar, per-company news, and the rules-based briefing are already in the app.
+
+Gaps that are still true in the code:
+
+1. **Railway volume database is seed-once.** `entrypoint.sh` copies the image's `tickerlens.db` to `/data/tickerlens.db` only when that file is absent. A code deploy leaves an existing volume file in place. Recorded in `docs/DECISIONS.md` on 2026-11-16.
+2. **Specified in the PRD, not in the repo.** Earnings-calendar alerts (PRD §4.5) have no mail or SMS sender. The revenue-breakdown card (PRD §4.1 #5) was deferred on 2026-07-10; there is still no segment-revenue parser. PRD §5.3 names an Anthropic model; `services/ai_analysis.py` is deterministic Python and the SDK is not installed.
+3. **Native shell is a scaffold.** `package.json` and `capacitor.config.json` declare Capacitor 6. There is no `ios/` or `android/` tree. The shipped phone UI is the PWA (`static/manifest.json`, `static/sw.js`, the tab bar in `templates/base.html`).
+
+---
+
+## Open decisions
+
+Settled by the code:
+
+- **Hosting** is Railway. The image is `Dockerfile` (`python:3.12-slim`). `entrypoint.sh` starts uvicorn and, when `/data` exists, points `DATABASE_URL` at the volume SQLite file. There is no `railway.toml` in the repo.
+- **Auth** is one shared passcode (`TICKERLENS_PASSCODE`), not user accounts. Unset, the gate is off.
+
+Still open, and not implemented:
+
+- **Commercialization.** PRD §8 still parks this. The tree has no payments, plans, or accounts.
+- **Tagline, domain, and trademark.** Nothing in the code or in `docs/DECISIONS.md` records a choice. The product name in the app is Tickerlens.
+- **Pin `requires-python` to exactly 3.12.** `pyproject.toml` still says `>=3.12`. The Docker image is `python:3.12-slim`.
+
+The passcode gate has no brute-force throttle and no CSRF token on the login form. `src/tickerlens/auth.py` records both as deliberate limits.
+
+---
+
+## Historical front-matter (superseded 2026-12-01)
+
+The block below is the front-matter from before this refresh. **Current Phase**, **What's next**, and **Open decisions** above replace it. In particular, "36 passing", "Phase 2 in progress", "hosting undecided", and "do not build search, watchlist, calendar, or news" describe an earlier snapshot.
 
 ---
 
@@ -148,6 +205,8 @@ Do NOT build Range/Compare modes, search, watchlist, AI analysis, calendar, or n
 - **Phase 6:** News feed (weeks 25–28)
 
 Each phase has explicit "done" criteria — don't jump ahead.
+
+> **Pointer (2026-12-01):** This list is the original plan. The shipped app is described under **Current Phase** at the top of this file. Search, watchlist, downloads, the earnings calendar, per-company news, and the rules-based briefing have shipped.
 | 2026-10-06 | Batch 18 (8-K disclosure integration audit — 5 defects fixed): the 8-K guidance/transcript feature shipped 2026-10-05 but rendered "Not available for this period" for most tickers — audit against real data (NVDA/TSLA/JPM/AAPL/MSFT) found and fixed five defects. (1) **fix** stale-ticker backfill gap — `enrich_company` only runs on first fetch, so tickers fetched before 2026-10-05 never got disclosures; `get_detail` now lazily backfills missing press-release highlights/guidance/transcript (best-effort, never raises, commits only on its own session; short-circuits + disk-cached SEC responses keep repeat visits cheap). (2) **fix** 8-K matching window — `_match_8k` anchored on the 10-Q/10-K *filing* date with a 21-day window, systematically missing annual periods (JPM's 10-K filed 31 days after its earnings 8-K) and borderline 10-Qs (23-day gap); now anchors on the period end (first Item 2.02 8-K within 60 days after report date, nearest the formal filing). JPM matches went 2/4 → 4/4. (3) **fix** supplement-vs-narrative exhibit pick — `_pick_release_doc` picked JPMorgan's `*erfex992supplement.htm` (3.3MB of tables, no guidance/quotes) over `*exhibit991narrative.htm`; "supplement" filenames now lose ties to the narrative release. (4) **fix** speaker-first executive quotes — `_QUOTE_RE` only matched `"…" said X`; JPM's `Dimon, Chairman and CEO, commented [on the financial results]: "…"` format (incl. words between verb and colon) now matches too. (5) **fix** non-calendar-FY quarter labels — `_assign_fy_and_quarter` counted quarters forward from Q1 within each fy group, mislabeling partial oldest years (NVDA's 2024-10-27 10-Q labeled "Q1 FY2025"); quarters before the group's 10-K now count back from Q4. Also: enrichment refill is per-field never-overwrite (a row with highlights but no guidance gets guidance filled without touching highlights). Live-verified on :8123: NVDA 8/8 quarters fully populated (guidance renders NVIDIA's real $108.0B Q3 FY2027 outlook), JPM 4/4 discoverable quarters have press + transcript (guidance correctly None — banks don't guide), 6/6 route checks 200. Suite at 344 passing (14 new). |
 | 2026-10-06 | Batch 19 (batch-18 follow-up — AI briefing Unknown-tier copy fix): the batch-15 honest "Unknown" cap tier rendered "Evaluated as a Unknown filer prioritizing insufficient market data." in the AI briefing executive summary (and "Positioned in the Unknown bracket with institutional emphasis on insufficient market data." in theses) whenever a quote/market cap was missing. `_determine_cap_tier` now returns `None` focus for Unknown; the summary renders "No size tier is assigned — market capitalization data is insufficient." and theses carry "Market capitalization data is unavailable, so no size-tier emphasis is assigned — the score stands on fundamentals alone." Known tiers keep the original phrasing (verified "Evaluated as a Mid-Cap filer…" live on DUOL). No template change (backend-only copy fix). Suite at 346 passing (2 new). |
 | 2026-10-06 | Batch 23 (earnings-calendar integration audit — 3 defects fixed): (1) **fix** calendar/home-strip showed the Yahoo-normalized ticker "BRK-B" instead of the DB canonical "BRK.B" — `fetch_earnings_calendar` stored `yahoo_symbol()` in the event and `_build_earnings_events` used it for display; the builder now uses the DB company's ticker (matches every other page; `/calendar` links to `/company/BRK.B`). (2) **fix** `CalendarCache` keyed by raw `ticker.upper()` — "BRK.B"/"BRK-B" occupied two entries with duplicate Yahoo fetches and spelling-dependent peek misses; keys now go through `yahoo_symbol()`, mirroring the batch-17 `QuoteCache` fix. (3) **fix** cold `/calendar` serialized 50+ bounded Yahoo fetches (measured ~17s for 58 tickers) — new `CalendarCache.prefetch()` fetches cold tickers concurrently (6 workers, never raises; ~4s for 58); `get_upcoming_earnings` prefetches before building events and the background warmer routes through it. Also: event sort now upcoming-soonest first → reported (most recent first) → TBD, instead of leading with already-reported dates. 6 new tests (spelling-insensitive cache, prefetch concurrency + never-raises, display-ticker, watchlist flag, sort order). Suite at 364 green. Live on :8123: `/calendar` 200 with BRK.B canonical (3×, 0× BRK-B), 57 rows date-sorted, `?filter=watchlist` 200, home strip 200. No template change (backend-only). |
