@@ -103,6 +103,8 @@ Names only. Values live in `.env` (gitignored) or in the host's environment. Nev
 
 ## Deploy and the passcode
 
+Operations (what a deploy does, the smoke check, rollback, and CI): [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+
 `Dockerfile` builds the Railway image: Python 3.12, `pip install -r requirements.txt`, then `src/`, `alembic/`, `alembic.ini`, the seeded `tickerlens.db`, and `entrypoint.sh`. The image listens on 8123. There is no `railway.toml` in the repo.
 
 `entrypoint.sh`:
