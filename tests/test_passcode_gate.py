@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from tickerlens.config import get_settings
 from tickerlens.main import app
+from tickerlens.services import search as search_mod
 
 PASSCODE = "test-passcode-123"
 
@@ -123,10 +124,25 @@ def test_login_rejects_offsite_next(gated_client: TestClient) -> None:
 # ── Cookie + Bearer auth ────────────────────────────────────────────────────
 
 
-def test_cookie_from_login_unlocks_pages(gated_client: TestClient) -> None:
+def test_cookie_from_login_unlocks_pages(
+    gated_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # /company/AAPL resolves the ticker through EdgarClient.company_tickers()
+    # before it renders the stored overview. Stub that lookup so the cookie
+    # still has to unlock a real 200, with no SEC connection and no cache.
+    # AAPL (CIK 0000320193) is in the committed database.
+    monkeypatch.setattr(search_mod, "_entries_cache", search_mod._entries_cache)
+    monkeypatch.setattr(
+        "tickerlens.data.edgar.EdgarClient.company_tickers",
+        lambda self: {
+            "0": {"ticker": "AAPL", "cik_str": 320193, "title": "Apple Inc."},
+        },
+    )
     _login(gated_client)
     assert gated_client.get("/").status_code == 200
-    assert gated_client.get("/company/AAPL").status_code == 200
+    company = gated_client.get("/company/AAPL")
+    assert company.status_code == 200
+    assert "Apple" in company.text
 
 
 def test_bearer_passcode_unlocks_pages(gated_client: TestClient) -> None:

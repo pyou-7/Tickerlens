@@ -29,6 +29,7 @@ import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _clean_guidance_result,
     _guidance_value_figures,
@@ -97,7 +98,7 @@ def test_csco_fuses_ranges():
 
 
 def test_dal_drops_footnotes_1_to_4():
-    g = _guidance("DAL_2024-12-31.html")
+    g = _lines(extract_management_guidance(shipped_exhibit("DAL_2024-12-31.html")) or "")
     assert "Earnings Per Share: $0.70 - $1.00" in g
     assert not any("Non-GAAP measures; Refer to" in ln for ln in g)
     assert not any("CrowdStrike-caused outage" in ln for ln in g)

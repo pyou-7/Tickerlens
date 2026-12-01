@@ -22,6 +22,7 @@ byte-identical (the changed function is guidance-only).
 
 import os
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _is_guidance_next_section_heading,
     _wrapped_guidance_narrative_end,
@@ -160,7 +161,7 @@ def test_wrapped_heading_at_end_of_lines_does_not_end_section():
 
 
 def test_dal_q4_2024_guidance_drops_wrapped_heading():
-    g = extract_management_guidance(_load("DAL_2024-12-31.html"))
+    g = extract_management_guidance(shipped_exhibit("DAL_2024-12-31.html"))
     assert g is not None
     assert "Revenue Environment" not in g
     assert "and Outlook" not in g

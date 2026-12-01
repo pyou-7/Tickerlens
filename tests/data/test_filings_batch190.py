@@ -14,11 +14,11 @@ stays table residue via the _is_lede_table_line branch added in this
 batch, which is the only branch that caught it before (period_header
 and table-cell both read False on it).
 """
-import os
 import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _is_lede_compact_period_fragment,
     _is_lede_data_row,
@@ -83,8 +83,7 @@ def test_ajg_q4_extraction_unchanged():
     # No-regression pin on the real exhibit (0-diff blast): the title
     # is still dropped by the summary-title branch, the fragment is
     # still dropped as a table line, and the quote body is served.
-    cache = "/home/hatch/workspace/goals/tickerlens-app-build/hidden_files/blast_html"
-    html = open(os.path.join(cache, "AJG_2025-12-31.html"), encoding="utf-8").read()
+    html = shipped_exhibit("AJG_2025-12-31.html")
     out = extract_press_release_highlights(html)
     assert out is not None
     assert "4th Q 25" not in out
