@@ -37,6 +37,7 @@ import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import extract_press_release_highlights
 
 CACHE = "/home/hatch/workspace/goals/tickerlens-app-build/hidden_files/blast_html"
@@ -204,7 +205,7 @@ def test_colon_opener_refused():
 
 
 def test_chd_q1_2024_real_exhibit_serves_ten_bullets():
-    out = _live("CHD_2024-03-31")
+    out = extract_press_release_highlights(shipped_exhibit("CHD_2024-03-31.html")) or ""
     assert "Cash from Operations of $263 million" in out
     assert "Net Sales +4% to 5%; Organic Sales +4% to 5%" in out
     assert "Gross Margin expansion raised to +75 bps" in out

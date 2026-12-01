@@ -2,7 +2,9 @@
 
 The filings batch tests pin extractor behavior against a developer-machine
 exhibit cache and two untracked blast JSON files. Tests that do not touch
-those paths keep running. The committed ``tickerlens.db`` snapshot is also
+those paths keep running. Three exhibits used by individual pins are checked
+in under ``tests/fixtures/exhibits``; those tests read only that directory
+and are not skipped. The committed ``tickerlens.db`` snapshot is also
 behind batches 291 and 299–303; the stored-row checks that describe those
 repairs are expected failures until that snapshot is updated.
 """

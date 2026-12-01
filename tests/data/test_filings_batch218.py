@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _html_to_text,
     extract_management_guidance,
@@ -101,7 +102,7 @@ def test_exponent_wedge_and_span_split_untouched():
 
 
 def test_dal_guidance_keys_spaced_live():
-    g = extract_management_guidance(_read("DAL_2024-12-31.html"))
+    g = extract_management_guidance(shipped_exhibit("DAL_2024-12-31.html"))
     assert g is not None
     assert "Financial Guidance 1" in g
     # Batch 233: the footnote definitions 1-4 drop (they are table

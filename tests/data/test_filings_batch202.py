@@ -25,6 +25,7 @@ import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _is_guidance_next_section_heading,
     _is_guidance_section_end_follower,
@@ -182,6 +183,7 @@ def test_dal_2024_12_31_wrapped_heading_unchanged():
     # flattened lines ("Revenue Environment" / "and Outlook"), so the
     # single-line shape never matches and the extraction is unchanged
     # (the 30-line budget already stops it at the wrapped heading).
-    g = _guidance("DAL_2024-12-31.html")
+    g = extract_management_guidance(shipped_exhibit("DAL_2024-12-31.html"))
+    assert g is not None
     assert "Greater than $7.35 per share" in g or "greater than $7.35 per share" in g
     assert "Up 7% - 9%" in g

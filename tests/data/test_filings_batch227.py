@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, "src")
 
+from tests.exhibit_fixtures import shipped_exhibit
 from tickerlens.data.filings import (
     _clean_highlights_result,
     _is_trailing_list_item_label,
@@ -146,7 +147,7 @@ def test_dg_wrapped_headline_kept() -> None:
 
 
 def test_dal_wrapped_bullet_kept() -> None:
-    hl = extract_press_release_highlights(_read("DAL_2024-12-31.html"))
+    hl = extract_press_release_highlights(shipped_exhibit("DAL_2024-12-31.html"))
     assert hl is not None
     assert "options to European destinations for Minneapolis customers" in hl
 
