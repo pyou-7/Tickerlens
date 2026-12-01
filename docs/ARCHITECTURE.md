@@ -1,118 +1,201 @@
 # Tickerlens — Architecture
 
-Living document. Update when a design decision changes the system model.
-For the *why* behind decisions, see `docs/DECISIONS.md`.
+How the system runs today. The reason for a specific change is in `docs/DECISIONS.md`. The batch-by-batch log is in `docs/PROJECT_STATUS.md` under "Recent decisions" and is historical.
+
+Checked against the tree on 2026-12-01.
 
 ---
 
 ## Overview
 
-Tickerlens is a single-user research tool for analyzing US public companies.
-It extracts earnings data from SEC EDGAR, stores it locally, and produces AI-driven
-factor signals (Invest / Swing / Watch / Avoid) with reasoning.
+Tickerlens is a research app for US public companies. It extracts quarterly financials and selected narrative sections from SEC EDGAR, stores them in SQLite, and renders HTML with FastAPI and Jinja2. A rules-based briefing labels a company Invest, Swing, Watch, or Avoid. A separate rules model produces a valuation signal and target. A 5-year FCF grid is computed in Python and adjusted in the browser.
 
-Stack: Python 3.12, FastAPI, Jinja2, HTMX, Alpine.js, Tailwind (CDN), Plotly,
-SQLite → Postgres, SQLAlchemy 2.0, Alembic, httpx, Pydantic v2, APScheduler,
-Anthropic Claude SDK. Managed with `uv`.
+The hosted site is a Docker image on Railway with one shared passcode. Locally the passcode is optional.
+
+Stack in use: Python 3.12, FastAPI, Jinja2, HTMX, Alpine.js, Tailwind (CDN), Plotly (CDN, detail page), SQLite, SQLAlchemy 2, Alembic, httpx, Pydantic v2, yfinance, pandas. uv installs the local environment. The image installs `requirements.txt`.
+
+Absent from `pyproject.toml` and `requirements.txt`: a Postgres driver, APScheduler, the Anthropic SDK, WeasyPrint, and a Finnhub client. Quote and earnings-calendar refreshes are in-process background warmers inside the web process, not a separate scheduler. News is fetched when the overview page asks for it. The tearsheet is an HTML page with an "As of" timestamp, not a WeasyPrint PDF.
 
 ---
 
-## Layer Diagram
+## Process lifecycle
 
-```
+`src/tickerlens/main.py` builds the FastAPI app.
+
+On startup the lifespan handler:
+
+1. `create_tables()` — SQLAlchemy `create_all` for models that have been imported.
+2. `ensure_schema()` — for every model column missing on an existing table, `ALTER TABLE ... ADD COLUMN`. Columns are nullable, which is what SQLite allows here. Failures are logged and swallowed.
+3. `auth.warn_if_gate_off()` — a warning when `TICKERLENS_PASSCODE` is unset.
+
+User middleware, outer first (Starlette runs the last `add_middleware` call first; the renamed-ticker decorator sits below `add_middleware` in `main.py`, so it is added second and runs first):
+
+- `renamed_ticker_redirect` 301s `GET`/`HEAD` `/company/{old}/...` for tickers in `TICKER_RENAMES` (`MMC` → `MRSH`), preserving the rest of the path and the query string. That redirect happens before the gate, so a retired URL does not require the passcode. The next request, to the current ticker, does.
+- `PasscodeGateMiddleware` redirects anonymous visitors to `/login` when the gate is on.
+
+The 404 handler returns `404.html`. For `/company/{ticker}` misses it asks `services/search.py` for up to five suggestions. A search failure still renders the page with an empty list.
+
+Routers: `routes/company.py` and `auth.py`. `/static` is `StaticFiles`.
+
+---
+
+## Request path
+
+```text
 Browser
-  │  HTML (full page or HTMX fragment)
+  │  HTML, or JSON for /api/search and /healthz
   ▼
-routes/          FastAPI route handlers — return HTML only, no JSON
-  │  calls
+auth.PasscodeGateMiddleware     no-op when TICKERLENS_PASSCODE is unset
   ▼
-services/        Business logic — orchestrates data/ and models/
-  │  calls
-  ├─► data/      External data clients (EDGAR, Wikipedia, Yahoo, Finnhub, NAICS)
-  └─► models/    SQLAlchemy models (CIK is the canonical company key)
+routes/  (company.py, auth.py)
+  ▼
+services/     financials, valuation, ai_analysis, dcf, search, peers, ir_download
+  │           news.py fetches Google News RSS itself
+  ├─► data/   edgar, xbrl, filing_xbrl, filings, sic, wikipedia, yahoo, calendar
+  └─► models/ SQLite via SQLAlchemy
 ```
 
-**Rules enforced across all layers:**
-- Routes never query the DB directly.
-- Services never make HTTP calls (those live in `data/`).
-- All XBRL tag resolution goes through `data/xbrl.py`'s concept-mapping table.
-- No raw EDGAR HTTP calls outside `data/edgar.py`.
+`routes/company.py` is the only page module. It constructs one `FinancialsService` at import. Routes return HTML templates or, for downloads, a `StreamingResponse`. `GET /company/{ticker}/news` returns the `partials/news.html` fragment; the overview page loads it with HTMX after first paint. `GET /api/search` returns a dict. `GET /healthz` returns `{"status":"ok"}`. `_stored_company_name` in that route module opens a SQLAlchemy session to read the company name for the news query.
+
+`services/financials.py` is the orchestration point: EDGAR fetch, XBRL extract, upsert, Wikipedia and Yahoo enrichment, filing-text enrichment, overview / detail / compare assembly, watchlist, and the inputs for CSV and ZIP downloads. Valuation, the briefing, DCF, peers, and search are separate modules the overview path calls.
 
 ---
 
-## Key Files
+## Routes
 
-| File | Role |
+| Method | Path |
 |---|---|
-| `src/tickerlens/data/edgar.py` | SEC JSON client; throttler (≤10 req/sec); disk cache; CIK helpers |
-| `src/tickerlens/data/xbrl.py` | Concept-mapping layer; quarterly metric extraction; YTD un-cumulation |
-| `src/tickerlens/services/financials.py` | Service boundary for financial extraction (routes call this) |
-| `src/tickerlens/models/` | SQLAlchemy 2.0 models; CIK is the FK on every company join |
-| `src/tickerlens/ai/` | Rules-based scoring + LLM calls (Claude SDK) |
-| `src/tickerlens/jobs/` | APScheduler background tasks |
-| `src/tickerlens/routes/` | FastAPI handlers; return Jinja2 HTML or HTMX fragments |
-| `src/tickerlens/templates/` | Jinja2 templates; `partials/` for HTMX fragments |
+| GET | `/` |
+| GET, POST | `/login` |
+| GET | `/logout` |
+| GET | `/healthz` |
+| GET | `/calendar` |
+| GET | `/api/search` |
+| GET | `/company/{ticker}` |
+| POST | `/company/{ticker}/refresh` |
+| GET | `/company/{ticker}/detail` |
+| GET | `/company/{ticker}/detail/data` |
+| GET | `/company/{ticker}/detail/download` |
+| GET | `/company/{ticker}/compare` |
+| GET | `/company/{ticker}/compare/download` |
+| GET | `/company/{ticker}/vs/{other}` |
+| GET | `/company/{ticker}/tearsheet` |
+| GET | `/company/{ticker}/news` |
+| GET | `/company/{ticker}/download/history.zip` |
+| GET | `/company/{ticker}/download/range.zip` |
+| GET | `/company/{ticker}/download/year.zip` |
+| POST | `/company/{ticker}/watch` |
+| POST | `/company/{ticker}/watch/remove` |
+| POST | `/company/{ticker}/watch/note` |
+| POST | `/company/{ticker}/watch/tags` |
+| POST | `/watchlist/refresh` |
 
 ---
 
-## Key Design Decisions
+## Persistence
 
-### CIK as canonical company key
-SEC CIK (zero-padded 10-digit string) is the primary/foreign key for all company data.
-Ticker is a display label stored in a column; it can change or be reused by another company.
+Tables: `companies` (PK `cik`), `quarterly_financials` (unique on `cik, period_end`), `watchlist` (PK `cik`), `valuation_history` (unique on `cik, as_of`).
 
-### XBRL concept-mapping layer
-US GAAP revenue has multiple tag names across companies and years (`SalesRevenueNet`,
-`RevenueFromContractWithCustomerExcludingAssessedTax`, etc.). All resolution goes through
-`data/xbrl.py` so metrics are comparable across companies and years.
+Alembic revisions, in order:
 
-### Period joins anchored on `end` date
-Quarterly facts are joined by the period `end` date, not the `fy/fp` XBRL label.
-Comparative facts in amended filings can carry misleading fiscal labels.
+| Revision | What it adds |
+|---|---|
+| `89c6a34083be` | `companies`, `quarterly_financials` |
+| `44892912880c` | description, last price, market cap |
+| `017aee7df1c1` | balance-sheet columns |
+| `d1f5704c5e60` | risk-factor columns |
+| `3049fff86581` | press-release highlight columns |
+| `7a3e9c1f4b22` | `watchlist` |
+| `5f1c9a2b7d34` | watchlist note |
+| `8b2d4f6a1c93` | watchlist tags |
+| `04ce7a6b3d14` | management guidance and transcript columns (head) |
 
-### Cash-flow YTD un-cumulation
-Q2 and Q3 10-Q cash-flow items are often cumulative YTD. `data/xbrl.py` un-cumulates them
-into standalone quarterly values (Q2_standalone = H1 − Q1, etc.).
+The committed seed `tickerlens.db` is stamped `8b2d4f6a1c93` and already contains the head revision's columns plus later model columns (`ffo`, `redeemable_nci`, `temporary_equity`, `xbrl_filings_processed`, `xbrl_skipped_quarters`, `pending_filing_note`, and others). `ensure_schema()` is what adds those later columns on a database that has only been migrated. Running `alembic upgrade head` on the seed fails because `management_guidance` is already there.
 
-### Q4 derivation
-Apple (and many filers) don't file a 10-Q for Q4. Q4 income-statement values are derived:
-Q4 = FY_annual (10-K) − Q3_YTD.
-
-### HTMX-first frontend
-Routes return HTML. JSON endpoints are only added when explicitly needed.
+Upserts of quarterly rows use SQLite `INSERT ... ON CONFLICT DO UPDATE`. Company enrichment fields (description, price, market cap, risk factors, press-release text) follow a never-wipe rule in the service: a failed fetch does not blank a stored value.
 
 ---
 
-## Data Flow — Fetch and Persist One Company
+## External data
 
-```
-EdgarClient.fetch_companyfacts(cik)
-  └─► xbrl.extract_quarterly_metrics(facts)
-        └─► services/financials.fetch_and_persist(cik)
-              └─► DB: upsert Company + QuarterlyFinancials rows
-```
-
----
-
-## External Dependencies
-
-| Service | Purpose | Rate limit |
+| Source | Module | What it supplies |
 |---|---|---|
-| SEC EDGAR `data.sec.gov` | Company facts, submissions, filings | ≤10 req/sec (enforced in `edgar.py`) |
-| SEC EDGAR `archive.sec.gov` | Filing HTML/PDF downloads | ~150ms spacing |
-| Wikipedia | Company metadata fallback | polite crawl |
-| Yahoo Finance | Price data | unofficial API |
-| Finnhub (free tier) | Supplemental data | per-plan limits |
-| Anthropic Claude API | AI factor signals | per-account limits |
+| `data.sec.gov` companyfacts, submissions, ticker list | `data/edgar.py` | Structured facts, filing index, CIK lookup. User-Agent required. Uncached calls spaced ≥0.1s. JSON cached under `.edgar_cache/` for 6 hours by default. |
+| SEC filing HTML | `data/filings.py`, `data/filing_xbrl.py` | Risk factors, exhibits, inline XBRL when companyfacts has not ingested a filing. |
+| Wikipedia REST summary | `data/wikipedia.py` | Company description. |
+| Yahoo Finance via yfinance | `data/yahoo.py`, `data/calendar.py` | Last price, market cap, earnings dates. |
+| Google News RSS | `services/news.py` | Up to six headlines per company. 30-minute cache. Failures return an empty list and do not raise. |
+
+SIC codes map to a short sector label in `data/sic.py`. There is no NAICS client and no Finnhub client in the tree.
 
 ---
 
-## Phase Roadmap (current: Phase 1)
+## Frontend
 
-- **Phase 0** Setup + EDGAR exploration ✅
-- **Phase 1** Data flowing for one company ✅
-- **Phase 2** Single-company browsing UI ← current
-- **Phase 3** Scale to all US public companies + watchlist + downloads
-- **Phase 4** Earnings calendar + alerts
-- **Phase 5** AI analysis
-- **Phase 6** News feed
+`templates/base.html` loads Tailwind, HTMX, and Alpine from CDNs, registers `static/sw.js`, and links `static/manifest.json` (`display: standalone`). Theme is `light` / `dark` / `system`, stored in `localStorage` under `tickerlens_theme`, applied before first paint.
+
+`static/js/search.js` talks to `GET /api/search`. The detail template loads Plotly from `cdn.plot.ly`. Company sub-navigation lives in `templates/partials/company_subnav.html`. The mobile tab bar is a `sm:hidden` nav in `base.html` (Home, Search, Calendar) with `safe-area-inset` padding.
+
+`package.json` and `capacitor.config.json` name a Capacitor 6 iOS shell (`appId` `com.tickerlens.app`, `webDir` `src/tickerlens/static`). No `ios/` or `android/` directory is checked in. The interface that ships is the PWA.
+
+---
+
+## Deploy
+
+```text
+Dockerfile
+  python:3.12-slim
+  pip install -r requirements.txt
+  copy src, alembic, alembic.ini, tickerlens.db, entrypoint.sh
+  EXPOSE 8123
+
+entrypoint.sh
+  if /data exists and /data/tickerlens.db is missing:
+      copy the image DB into the volume
+  if /data exists:
+      DATABASE_URL=sqlite:////data/tickerlens.db
+  exec uvicorn tickerlens.main:app --host 0.0.0.0 --port ${PORT:-8123}
+```
+
+The volume copy runs once per empty volume. Code deploys do not overwrite `/data/tickerlens.db`.
+
+Settings (`config.py`), all optional except the user agent:
+
+| Env name | Default |
+|---|---|
+| `EDGAR_USER_AGENT` | required, no default |
+| `EDGAR_CACHE_DIR` | `.edgar_cache` |
+| `DATABASE_URL` | `sqlite:///tickerlens.db` |
+| `TICKERLENS_PASSCODE` | unset (gate off) |
+
+`PORT` is read only by the shell entrypoint.
+
+---
+
+## Design decisions that still hold
+
+### CIK is the company key
+
+`companies.cik` is a zero-padded 10-digit string primary key. Ticker is an indexed label. Watchlist rows and quarterly rows reference that CIK. Renames and same-CIK share classes are handled beside the key (`TICKER_RENAMES`, `sibling_tickers()`), not by using the ticker as an id.
+
+### One concept-mapping layer
+
+Revenue and the other line items are chosen in `data/xbrl.py` (several US-GAAP tags per concept, freshness rules, finance-SIC revenue composites). `data/filing_xbrl.py` normalizes inline facts into that same shape before extraction. Services do not switch on raw tag names.
+
+### Period end is the join key
+
+Quarterly facts are aligned on the period end date. `fy` / `fp` labels from comparative columns are not trusted on their own. Q2/Q3 cash-flow facts are often year-to-date and are un-cumulated in `xbrl.py`. Q4 dollar amounts can be derived as full-year minus nine-month. FCF is stored null for finance SICs 6000–6999.
+
+### HTML first
+
+Pages are Jinja templates. HTMX swaps `partials/detail_data.html` and the watchlist fragments. JSON is limited to search suggestions and the health check.
+
+### Passcode, not accounts
+
+One shared secret, a signed cookie or a bearer header, a public health check. Documented limits: no guess throttling, no CSRF token on the login form.
+
+---
+
+## Original phase list
+
+The PRD's phase sequence (data, single-company UI, search and watchlist, calendar, AI, news) is complete through the rules-based briefing and the per-company news page. Later batches through 310 are polish, extractor repairs, the DCF panel, and the PWA. The current open gaps are at the top of `docs/PROJECT_STATUS.md`.
