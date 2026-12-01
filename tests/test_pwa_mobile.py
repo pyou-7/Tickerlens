@@ -23,6 +23,19 @@ def test_pwa_service_worker_route() -> None:
     assert "PRECACHE_ASSETS" in resp.text
 
 
+def test_favicon_ico_serves_png_icon() -> None:
+    client = TestClient(app)
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("image/png")
+    icon = client.get("/static/icons/icon-192.png")
+    assert icon.status_code == 200
+    assert resp.content == icon.content
+    head = client.head("/favicon.ico")
+    assert head.status_code == 200
+    assert head.headers["content-type"].startswith("image/png")
+
+
 def test_pwa_icons_routes() -> None:
     client = TestClient(app)
     # SVG

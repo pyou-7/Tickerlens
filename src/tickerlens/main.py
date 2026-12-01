@@ -4,12 +4,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from tickerlens import auth
 from tickerlens.models.database import create_tables, ensure_schema
+from tickerlens.proxy_scheme import HttpsProxySchemeMiddleware
 from tickerlens.routes import company
 from tickerlens.routes.company import resolve_renamed_ticker
 from tickerlens.services.search import get_search_entries, search_companies
@@ -88,3 +89,20 @@ async def not_found_handler(request: Request, exc) -> HTMLResponse:
         context={"detail": detail, "suggestions": suggestions},
         status_code=404,
     )
+
+
+_FAVICON = _BASE / "static" / "icons" / "icon-192.png"
+
+
+@app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+async def favicon() -> FileResponse:
+    """Serve the existing PWA icon at the conventional favicon path.
+
+    Browsers request ``/favicon.ico`` on their own. The path is auth-exempt
+    (see ``tickerlens.auth``); without this route that exemption 404s.
+    """
+    return FileResponse(_FAVICON, media_type="image/png")
+
+
+# Outermost so every later redirect, url_for, and cookie sees the upgraded scheme.
+app.add_middleware(HttpsProxySchemeMiddleware)

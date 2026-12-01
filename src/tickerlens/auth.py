@@ -120,6 +120,8 @@ async def login_submit(request: Request):
             make_token(passcode),
             max_age=COOKIE_MAX_AGE,
             httponly=True,
+            # Direct connections stay http. Behind Railway, proxy_scheme
+            # upgrades the scheme from X-Forwarded-Proto so this is set.
             secure=request.url.scheme == "https",
             samesite="lax",
             path="/",
@@ -141,9 +143,13 @@ async def logout():
     return response
 
 
-@router.get("/healthz")
+@router.api_route("/healthz", methods=["GET", "HEAD"])
 async def healthz():
-    """Unauthenticated liveness probe for the host (Railway healthcheck)."""
+    """Unauthenticated liveness probe for the host (Railway healthcheck).
+
+    HEAD is registered explicitly. FastAPI GET routes do not include HEAD,
+    so a probe that uses HEAD would otherwise get 405.
+    """
     return JSONResponse({"status": "ok"})
 
 

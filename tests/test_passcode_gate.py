@@ -160,6 +160,18 @@ def test_healthz_is_open_without_auth(gated_client: TestClient) -> None:
     assert resp.json() == {"status": "ok"}
 
 
+def test_healthz_head_is_open_without_auth(gated_client: TestClient) -> None:
+    resp = gated_client.head("/healthz")
+    assert resp.status_code == 200
+
+
 def test_static_is_open_without_auth(gated_client: TestClient) -> None:
     resp = gated_client.get("/static/js/search.js")
     assert resp.status_code == 200
+
+
+def test_favicon_is_open_without_auth(gated_client: TestClient) -> None:
+    resp = gated_client.get("/favicon.ico")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("image/png")
+    assert resp.content.startswith(b"\x89PNG")
