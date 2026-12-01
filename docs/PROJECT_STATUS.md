@@ -20,7 +20,7 @@ What the process actually runs:
 - SQLite, SQLAlchemy 2, Alembic. Startup calls `create_tables()` and `ensure_schema()`.
 - Dependencies in `pyproject.toml` and `requirements.txt`: alembic, fastapi, httpx, ipykernel, jinja2, pandas, pydantic, pydantic-settings, python-dotenv, python-multipart, sqlalchemy, uvicorn, yfinance. Dev: pytest.
 - Absent from those files: a Postgres driver, APScheduler, the Anthropic SDK, WeasyPrint, a Finnhub client.
-- Alembic head in the repo: `04ce7a6b3d14` (guidance and transcript columns). The committed seed is stamped `8b2d4f6a1c93` and already contains those columns plus later model-only columns. Counted in that file: 303 companies, 2,559 quarterly rows.
+- Alembic head in the repo: `04ce7a6b3d14` (guidance and transcript columns). The committed seed is stamped `8b2d4f6a1c93` and already contains those columns plus later model-only columns. That revision adds a column only when it is missing, so `alembic upgrade head` reaches head on a copy of the seed without rewriting rows. The seed file itself is left at `8b2d4f6a1c93`. Counted in that file: 303 companies, 2,559 quarterly rows.
 - `tests/` contains 2,651 `def test_` functions and no parametrize marks. The docs refresh did not run the suite.
 - Routes, env var names, and the passcode are listed in `README.md` and `docs/AGENT_HANDOFF.md`.
 
