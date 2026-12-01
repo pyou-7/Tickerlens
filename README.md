@@ -81,7 +81,13 @@ Skip it with `SKIP_CLAUDE_REVIEW=1 git commit` or `git commit --no-verify`.
 
 ## Tests
 
-`tests/` contains 2,651 `def test_` functions and no `@pytest.mark.parametrize` marks (counted 2026-12-01). `uv run pytest` is the suite. This docs pass did not execute it.
+`tests/` contains 2,651 `def test_` functions and no `@pytest.mark.parametrize` marks (counted 2026-12-01). `uv run pytest` is the suite.
+
+Pull requests and pushes to `main` run that suite in GitHub Actions
+(`.github/workflows/tests.yml`) on Python 3.12 via `uv sync --locked`.
+The workflow sets a dummy `EDGAR_USER_AGENT` (`Tickerlens CI ci@example.com`)
+and uses the committed `tickerlens.db`. It does not deploy and does not use
+secrets. `.edgar_cache/` is gitignored; CI does not need it.
 
 ## Environment variables
 
