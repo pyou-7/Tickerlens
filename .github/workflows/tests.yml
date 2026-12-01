@@ -1,0 +1,55 @@
+# Run the pytest suite on pull requests and on pushes to main.
+# No deploy, no secrets. The job does not skip or ignore failing tests.
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+# contents: read is enough to check out the repo. actions: write is only
+# so astral-sh/setup-uv can save the uv dependency cache.
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Settings requires a non-empty EDGAR_USER_AGENT. This dummy value
+      # is not a real contact. The suite does not need to reach EDGAR,
+      # Yahoo, or Wikipedia; .edgar_cache is gitignored and unused here.
+      EDGAR_USER_AGENT: "Tickerlens CI ci@example.com"
+      # Committed SQLite snapshot at the repo root. Tracked in git even
+      # though .gitignore lists tickerlens.db, so a checkout includes it.
+      DATABASE_URL: "sqlite:///tickerlens.db"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies from the lockfile
+        # --frozen (not --locked): uv.lock is behind pyproject.toml
+        # (python-multipart is declared but not locked). --locked fails
+        # before pytest. Do not refresh the lock in CI.
+        run: uv sync --frozen
+
+      - name: Run tests
+        # --offline: this step must not download packages or reach live
+        # data hosts. TICKERLENS_PASSCODE is left unset so the gate stays
+        # off unless a test sets it.
+        run: uv run --frozen --offline pytest

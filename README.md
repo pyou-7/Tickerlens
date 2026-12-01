@@ -105,6 +105,12 @@ Run tests:
 uv run pytest
 ```
 
+Pull requests and pushes to `main` run that suite in GitHub Actions
+(`.github/workflows/tests.yml`) on Python 3.12 via `uv sync --frozen`.
+The workflow sets a dummy `EDGAR_USER_AGENT` (`Tickerlens CI ci@example.com`)
+and uses the committed `tickerlens.db`. It does not deploy and does not use
+secrets. `.edgar_cache/` is gitignored; CI does not need it.
+
 Download earnings PDFs for a company:
 
 ```bash
