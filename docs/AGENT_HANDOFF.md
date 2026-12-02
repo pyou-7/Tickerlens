@@ -25,9 +25,9 @@ uv run uvicorn tickerlens.main:app --reload   # port 8000
 uv run pytest
 ```
 
-The committed `tickerlens.db` is the local database (303 companies and 2,559 quarterly rows on 2026-12-01). Its `alembic_version` is `8b2d4f6a1c93`, while the columns from head revision `04ce7a6b3d14` are already present. `alembic upgrade head` on that file fails with a duplicate column. App startup calls `create_tables()` and `ensure_schema()` (`models/database.py`), which ALTER in any missing nullable model columns. Use `alembic upgrade head` only on an empty database, then start the app so `ensure_schema()` can add columns that have no revision. `alembic stamp head` is the alignment for this seed, because those four guidance columns already exist.
+The committed `tickerlens.db` is the local database (314 companies and 2,856 quarterly rows on 2026-12-02; 130 valuation snapshots). Its `alembic_version` is head, `04ce7a6b3d14`. `alembic upgrade head` on that file is a no-op. App startup still calls `create_tables()` and `ensure_schema()` (`models/database.py`), which ALTER in any missing nullable model columns that have no revision.
 
-`tests/` has 2,651 `def test_` functions and no parametrize marks. This docs pass did not run the suite.
+`tests/` has 2,651 `def test_` functions and no parametrize marks. On 2026-12-02 the suite was 2,254 passed, 419 skipped, 1 xfailed.
 
 ## Deploy and passcode
 

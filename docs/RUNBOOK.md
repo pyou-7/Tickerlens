@@ -151,17 +151,10 @@ Reason text: `needs hidden_files/blast233_guidance_new.json and hidden_files/bla
 
 Tests that do not touch those paths still run. Three exhibits used by individual pins are checked in under `tests/fixtures/exhibits`; those tests read only that directory and are not skipped for this reason. CI does not have the blast cache or the two JSON files, so it reports the skips. That is not a failure.
 
-## Xfailed tests (stale committed seed database)
+## Xfailed tests (quarter-count pin)
 
-`tests/conftest.py` marks the node ids in `tests/ci_fixtures.py` `STALE_DB_NODEIDS` as `pytest.mark.xfail(..., strict=False)`. There are 30 ids, in:
+`tests/conftest.py` marks the node ids in `tests/ci_fixtures.py` `STALE_DB_NODEIDS` as `pytest.mark.xfail(..., strict=False)`. One id remains:
 
-- `tests/data/test_freshness_batch291.py`
-- `tests/data/test_batch299_repairs.py`
-- `tests/data/test_batch300_repairs.py`
-- `tests/data/test_batch301_repairs.py`
-- `tests/data/test_batch302_repairs.py`
-- `tests/data/test_batch303_repairs.py`
+- `tests/data/test_batch303_repairs.py::test_db_census_gates` — expects 2,868 quarterly rows. The refreshed seed has 2,856.
 
-Reason text: `committed tickerlens.db snapshot is behind batches 291 and 299-303; these checks describe stored-row repairs that were not committed with the database`.
-
-`xfailed` means the test ran against that snapshot and failed in the way the marker expects. `strict=False` means if one of them starts passing, pytest reports `XPASS` and does not fail the run. They are not a green signal that the stored rows match those repairs. Updating the committed database is out of scope for this runbook.
+The other stored-row checks from batches 291 and 299–303 run as normal tests. `strict=False` means if the census starts passing, pytest reports `XPASS` and does not fail the run.

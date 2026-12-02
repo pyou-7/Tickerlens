@@ -1,10 +1,9 @@
 """``alembic upgrade head`` on an empty database and on the committed seed.
 
-The seed file is stamped at ``8b2d4f6a1c93`` and already contains the
-guidance columns the next revision adds. Upgrade must reach head on a
-copy of that file without changing any stored row, and must still add
-those columns when they are absent. The committed ``tickerlens.db`` is
-only read.
+The refreshed seed is already stamped at head (``04ce7a6b3d14``) and
+already contains the guidance columns. Upgrade on a copy must be a no-op
+for every stored row, and must still add those columns when they are
+absent. The committed ``tickerlens.db`` is only read.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SEED_DB = REPO_ROOT / "tickerlens.db"
 HEAD = "04ce7a6b3d14"
-SEED_REVISION = "8b2d4f6a1c93"
 GUIDANCE_COLUMNS = (
     "management_guidance",
     "management_guidance_source",
@@ -168,7 +166,7 @@ def test_upgrade_head_on_committed_seed_preserves_rows(tmp_path: Path) -> None:
     seed_hash = _sha256(SEED_DB)
     shutil.copy2(SEED_DB, database)
 
-    assert _version(database) == SEED_REVISION
+    assert _version(database) == HEAD
     before_columns = _columns(database, "quarterly_financials")
     for name in GUIDANCE_COLUMNS:
         assert name in before_columns
@@ -180,8 +178,9 @@ def test_upgrade_head_on_committed_seed_preserves_rows(tmp_path: Path) -> None:
         database,
         ("companies", "quarterly_financials", "watchlist", "valuation_history"),
     )
-    assert before_counts["companies"] == 303
-    assert before_counts["quarterly_financials"] == 2559
+    assert before_counts["companies"] == 314
+    assert before_counts["quarterly_financials"] == 2856
+    assert before_counts["valuation_history"] == 130
 
     result = _upgrade(database)
     assert result.returncode == 0, result.stderr
@@ -198,4 +197,4 @@ def test_upgrade_head_on_committed_seed_preserves_rows(tmp_path: Path) -> None:
     assert _version(database) == HEAD
     assert _payload(database) == before
     assert _sha256(SEED_DB) == seed_hash
-    assert _version(SEED_DB) == SEED_REVISION
+    assert _version(SEED_DB) == HEAD
