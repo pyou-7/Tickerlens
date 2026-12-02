@@ -51,6 +51,10 @@ def gated_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
         "tickerlens.services.financials.FinancialsService.get_upcoming_earnings",
         lambda self, watchlist_only=False, session=None: [],
     )
+    monkeypatch.setattr(
+        "tickerlens.services.financials.FinancialsService.get_cached_upcoming_earnings",
+        lambda self, watchlist_only=False, session=None: [],
+    )
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client
     get_settings.cache_clear()

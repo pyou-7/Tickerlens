@@ -776,7 +776,7 @@ def test_earnings_calendar_route(client: TestClient, monkeypatch) -> None:
     from tickerlens.data.calendar import EarningsEvent
 
     mock_svc = MagicMock()
-    mock_svc.get_upcoming_earnings.return_value = [
+    mock_svc.get_cached_upcoming_earnings.return_value = [
         EarningsEvent(
             ticker="NVDA",
             company_name="NVIDIA Corp",
@@ -798,11 +798,14 @@ def test_earnings_calendar_route(client: TestClient, monkeypatch) -> None:
     assert "2026-11-17" in resp.text
     assert "$2.47" in resp.text
     assert "$109.00B" in resp.text
+    # A fully cached row does not show the in-progress note.
+    assert "updating dates" not in resp.text
 
     # Watchlist filter
     resp_watch = client.get("/calendar?filter=watchlist")
     assert resp_watch.status_code == 200
-    mock_svc.get_upcoming_earnings.assert_called_with(watchlist_only=True)
+    mock_svc.get_cached_upcoming_earnings.assert_called_with(watchlist_only=True)
+    mock_svc.get_upcoming_earnings.assert_not_called()
 
 
 def test_company_tearsheet_route(client: TestClient, monkeypatch) -> None:

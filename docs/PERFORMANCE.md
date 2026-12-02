@@ -13,7 +13,7 @@ What a visitor can still trigger:
 | Page | What it reads | What it may call before the HTML returns |
 |---|---|---|
 | `GET /` | SQLite: watchlist, six benchmark tickers, all companies for the earnings strip | Does not wait on the network. Starts background Yahoo refreshes for benchmark and watchlist quotes, the ten popular-bar day-changes, and an earnings date for every tracked company. Until those finish, the popular bar uses a hardcoded percent and the home strip has no dates. |
-| `GET /calendar` | SQLite company list, then Yahoo | Waits. `get_upcoming_earnings` asks Yahoo for every tracked company (303 in the seed), six at a time, each with a 10 second timeout. |
+| `GET /calendar` | SQLite company list, then the earnings-date memory cache | Does not wait. Same reader and cache as the home strip (`get_cached_upcoming_earnings` / `warm_earnings_cache`). Cached dates are in the first response. Misses warm in the background, six at a time, each with a 10 second timeout. Until that finishes, those companies are listed without a date and a small "updating dates…" note is shown. The note polls the events fragment every 4 seconds; a reload shows the same updates. |
 | `GET /api/search` | SEC `company_tickers.json` | One read of that file per process, then a memory cache. No per-keystroke EDGAR call after that. |
 | `GET /company/{ticker}` | SQLite quarters, then a rules briefing | Waits on a Yahoo quote when the 5-minute quote cache is cold. At most once per 6 hours per process (and again after every restart): EDGAR submissions, then the full companyfacts JSON even when no newer 10-Q/10-K needs storing. If any stored quarter is missing highlights, guidance, or a transcript excerpt, it also downloads filing indexes and exhibits, up to 30 seconds. An unknown ticker runs `fetch_and_persist` plus `enrich_company` (EDGAR, Yahoo, Wikipedia, risk factors, exhibits). |
 | `GET /company/{ticker}/news` | Google News RSS | Separate request. The overview shell loads it with HTMX after paint. 10 second timeout, 30 minute cache. |
@@ -97,7 +97,7 @@ Parsing `company_tickers.json` (792,983 bytes, 10,358 entries) took a median of 
 
 ## Fixes, one slice each
 
-Each slice is independent. None of them were applied in this pass.
+Each slice is independent. Slice 5 was applied after this measurement. The others were not.
 
 1. **Remember a disclosure crawl that stored nothing.** When highlights, guidance, or a transcript excerpt come back empty, record that the quarter was checked (a date on the row, or a TTL next to the existing filings flag) and do not download those indexes and exhibits on the next view. Today a blank field is indistinguishable from "never tried," and AAPL stayed blank after a full crawl. Risk: an extractor improvement stays invisible until the marker expires. A few hours, matching the EDGAR disk TTL, limits that. Low risk compared with the current every-request crawl.
 
@@ -107,7 +107,17 @@ Each slice is independent. None of them were applied in this pass.
 
 4. **Take the exhibit crawl off the overview request.** The overview reaches it through `get_ai_analysis` → `get_detail`. The detail HTMX endpoint calls `get_detail` too, and the tearsheet calls it twice. With slices 1 and 2, a repeat AAPL view should fall toward the warm NVDA range (about 110–170 ms here) instead of 300 ms of re-parsing plus a multi-second cold crawl. Risk: the first paint can omit narrative until a later request. Medium, and smaller if slice 1 stops the empty retries first.
 
-5. **Make `/calendar` non-blocking, the way the home strip already is.** Render from the memory cache and warm the misses in the background. Risk: the first open can show companies without dates until reload. That is the home page's current behavior. Low technical risk. A second, separate slice is to stop sending every tracked company in one document (measured 791 KB with dates empty). Risk of that second slice: the full list is the page today, so filtering it is a product change.
+5. **Make `/calendar` non-blocking, the way the home strip already is.** Applied. The route now uses the home strip's cached reader and its background warmer (same `CalendarCache`, no second cache). Risk that remains: the first open can list every tracked company before their dates are cached. A small "updating dates…" note marks that, and the events fragment refreshes every 4 seconds until the cache has caught up; a reload does the same. Once a date is cached, the company set and the table layout are unchanged. A Yahoo error or timeout is cached as no date and does not fail the page. The separate idea of splitting the one large document was not done (cold render here was 818,425 bytes; with dates filled, 898,578 bytes).
+
+   Local timing on this machine, FastAPI `TestClient`, the 314-company seed, passcode off, Yahoo stubbed, lifespan already entered via `/healthz`. Before is the blocking route. After is this change.
+
+   | | First response | Yahoo calls during that response | Body |
+   |---|---|---|---|
+   | Before, stub returns immediately | 59 ms, then 88 ms | 314 | 898,542 B, dates included |
+   | Before, stub sleeps 50 ms | 3.985 s | 314 | dates included |
+   | After, stub returns immediately | 39 ms | 0 | 818,425 B, note shown, dates not yet |
+   | After, next request once the background fill finished | 55 ms | 314 total, off the request | 898,578 B, dates included, no note |
+   | After, stub sleeps 50 ms | 13 ms | 0 | note shown; the following request (15 ms) had the dates |
 
 6. **Compress responses and set a short cache on `/static`.** `GZipMiddleware` would shrink the calendar page and the company HTML. A short `Cache-Control` on `/static` helps repeat visits. Risk: gzip is low. A long cache on unhashed `search.js` can pin an old file after deploy; keep max-age short, or fingerprint the file. The service worker is already cache-first for `/static`, which has the same staleness property.
 
