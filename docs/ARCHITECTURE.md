@@ -108,9 +108,10 @@ Alembic revisions, in order:
 | `7a3e9c1f4b22` | `watchlist` |
 | `5f1c9a2b7d34` | watchlist note |
 | `8b2d4f6a1c93` | watchlist tags |
-| `04ce7a6b3d14` | management guidance and transcript columns (head) |
+| `04ce7a6b3d14` | management guidance and transcript columns |
+| `b6e2c84a1f09` | `disclosure_checked_at` on quarterly rows (head) |
 
-The committed seed `tickerlens.db` is stamped at head (`04ce7a6b3d14`) and also contains later model columns that have no revision (`ffo`, `redeemable_nci`, `temporary_equity`, `xbrl_filings_processed`, `xbrl_skipped_quarters`, `pending_filing_note`, and others). `ensure_schema()` adds those later columns on a database that has only been migrated. `alembic upgrade head` on this seed does not rewrite rows.
+The committed seed `tickerlens.db` is stamped at head (`b6e2c84a1f09`) and also contains later model columns that have no revision (`ffo`, `redeemable_nci`, `temporary_equity`, `xbrl_filings_processed`, `xbrl_skipped_quarters`, `pending_filing_note`, and others). `ensure_schema()` adds those later columns on a database that has only been migrated. `alembic upgrade head` on this seed does not rewrite rows. `b6e2c84a1f09` adds `disclosure_checked_at` only when the column is missing.
 
 Upserts of quarterly rows use SQLite `INSERT ... ON CONFLICT DO UPDATE`. Company enrichment fields (description, price, market cap, risk factors, press-release text) follow a never-wipe rule in the service: a failed fetch does not blank a stored value.
 

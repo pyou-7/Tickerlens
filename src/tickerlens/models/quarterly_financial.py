@@ -88,6 +88,14 @@ class QuarterlyFinancial(Base):
     management_guidance_source: Mapped[str | None] = mapped_column(String(64))
     transcript_excerpts: Mapped[str | None] = mapped_column(Text)
     transcript_source: Mapped[str | None] = mapped_column(String(64))
+    # Set when a blank highlights, guidance, or transcript field was checked
+    # against the period's earnings exhibit and stayed blank. Within
+    # DISCLOSURE_EMPTY_CHECK_TTL the exhibit crawl skips this quarter. NULL
+    # means not yet checked, or the last check stored text for every field.
+    # The manual Refresh path ignores the stamp. ensure_schema() adds the
+    # column on an existing database; Alembic revision b6e2c84a1f09 adds it
+    # when it is missing.
+    disclosure_checked_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
     updated_at: Mapped[dt.datetime] = mapped_column(
         DateTime, default=dt.datetime.utcnow, onupdate=dt.datetime.utcnow
     )

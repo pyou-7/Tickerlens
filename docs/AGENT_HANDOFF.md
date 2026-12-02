@@ -25,9 +25,9 @@ uv run uvicorn tickerlens.main:app --reload   # port 8000
 uv run pytest
 ```
 
-The committed `tickerlens.db` is the local database (314 companies and 2,856 quarterly rows on 2026-12-02; 130 valuation snapshots). Its `alembic_version` is head, `04ce7a6b3d14`. `alembic upgrade head` on that file is a no-op. App startup still calls `create_tables()` and `ensure_schema()` (`models/database.py`), which ALTER in any missing nullable model columns that have no revision.
+The committed `tickerlens.db` is the local database (314 companies and 2,856 quarterly rows on 2026-12-02; 130 valuation snapshots). Its `alembic_version` is head, `b6e2c84a1f09` (`disclosure_checked_at`). `alembic upgrade head` on that file is a no-op. App startup still calls `create_tables()` and `ensure_schema()` (`models/database.py`), which ALTER in any missing nullable model columns that have no revision.
 
-`tests/` has 2,651 `def test_` functions and no parametrize marks. On 2026-12-02 the suite was 2,254 passed, 419 skipped, 1 xfailed.
+`tests/` has 2,685 `def test_` functions and no parametrize marks. On 2026-12-02 the suite was 2,265 passed, 419 skipped, 1 xfailed.
 
 ## Deploy and passcode
 
@@ -79,7 +79,7 @@ Registered in `main.py` from `routes/company.py` and `auth.py`.
 | `services/peers.py` | Curated peer lists, with a SIC fallback. |
 | `services/ir_download.py` | Earnings-filing and exhibit discovery for the download CLI and for highlights. |
 | `models/` | `companies`, `quarterly_financials`, `watchlist`, `valuation_history`. CIK is the company primary key. |
-| `alembic/versions/` | Nine revisions. Head: `04ce7a6b3d14` (guidance and transcript columns). |
+| `alembic/versions/` | Ten revisions. Head: `b6e2c84a1f09` (`disclosure_checked_at`). |
 
 XBRL periods are joined on the fact's period end, not on `fy`/`fp` alone. Cash-flow YTD figures are un-cumulated in `data/xbrl.py`, and Q4 dollar amounts can be derived from FY minus 9M. The long ticker-by-ticker record of extractor fixes is the batch log, not this file.
 
