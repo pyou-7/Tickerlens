@@ -30,7 +30,7 @@ Read the top of `docs/PROJECT_STATUS.md` and `docs/AGENT_HANDOFF.md` before chan
 | App deps | uv locally; `requirements.txt` inside the Docker image |
 | Phone | PWA (manifest, service worker, mobile tab bar). Capacitor 6 is declared in `package.json` and `capacitor.config.json`; this repo has no `ios/` or `android/` project |
 
-`pyproject.toml` and `requirements.txt` install: alembic, fastapi, httpx, ipykernel, jinja2, pandas, pydantic, pydantic-settings, python-dotenv, python-multipart, sqlalchemy, uvicorn, yfinance. Dev extra: pytest.
+`pyproject.toml` and `requirements.txt` install: alembic, fastapi, httpx, jinja2, pandas, pydantic, pydantic-settings, python-dotenv, python-multipart, sqlalchemy, uvicorn, yfinance. Dev extra: pytest.
 
 These names appear in older docs and are absent from both dependency files: a Postgres driver, APScheduler, the Anthropic SDK, WeasyPrint, and a Finnhub client. The analysis briefing is deterministic Python in `services/ai_analysis.py`. Downloads are CSV and ZIP. The printable tearsheet is HTML and includes an "As of" date.
 
