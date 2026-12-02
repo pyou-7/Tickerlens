@@ -127,11 +127,12 @@ def test_login_rejects_offsite_next(gated_client: TestClient) -> None:
 def test_cookie_from_login_unlocks_pages(
     gated_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # /company/AAPL resolves the ticker through EdgarClient.company_tickers()
-    # before it renders the stored overview. Stub that lookup so the cookie
-    # still has to unlock a real 200, with no SEC connection and no cache.
-    # AAPL (CIK 0000320193) is in the committed database.
-    monkeypatch.setattr(search_mod, "_entries_cache", search_mod._entries_cache)
+    # /company/AAPL resolves the ticker through the process-wide parsed
+    # company list, which is filled from EdgarClient.company_tickers() on
+    # the first lookup. Drop that list and stub the file so the cookie still
+    # has to unlock a real 200, with no SEC connection. AAPL (CIK
+    # 0000320193) is in the committed database.
+    monkeypatch.setattr(search_mod, "_entries_cache", None)
     monkeypatch.setattr(
         "tickerlens.data.edgar.EdgarClient.company_tickers",
         lambda self: {

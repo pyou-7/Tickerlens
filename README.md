@@ -96,7 +96,7 @@ Names only. Values live in `.env` (gitignored) or in the host's environment. Nev
 | Name | Role |
 |---|---|
 | `EDGAR_USER_AGENT` | Required. Sent on every SEC request. |
-| `EDGAR_CACHE_DIR` | Optional. Raw SEC JSON cache. Default `.edgar_cache/`. |
+| `EDGAR_CACHE_DIR` | Optional. Raw SEC JSON cache. Default `.edgar_cache/`. `TICKERLENS_EDGAR_CACHE_DIR` is an alias; if both are set, `EDGAR_CACHE_DIR` wins. |
 | `DATABASE_URL` | Optional. Default `sqlite:///tickerlens.db`. The container entrypoint overwrites this when `/data` exists. |
 | `TICKERLENS_PASSCODE` | Optional. Shared gate secret. Unset means the gate is off. |
 | `PORT` | Optional. Read by `entrypoint.sh`. Default `8123`. Local uvicorn does not use it unless you pass `--port`. |

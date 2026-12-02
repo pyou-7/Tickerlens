@@ -1429,9 +1429,12 @@ class FinancialsService:
                 # data. Clears automatically once the quarter lands.
                 self._update_pending_filing_note(ticker, cik, submissions)
                 return True
-            # No refresh needed, but the pending-filing note is TTL-gated
-            # with this check: a lagging filing may have newly appeared in
-            # submissions, or a previously pending quarter may have landed.
+            # No refresh needed: submissions shows no 10-Q/10-K newer than
+            # the stored marker and no in-window gap. The note update below
+            # reads companyfacts only when a candidate filing is still
+            # missing, so this path does not download that file. A "filed
+            # but not in the feed yet" sentence therefore waits until the
+            # next real refresh, which is when the marker is behind.
             self._update_pending_filing_note(ticker, cik, submissions)
             return False
         except Exception:
@@ -1444,14 +1447,14 @@ class FinancialsService:
         """Persist or clear the 'filed but EDGAR hasn't ingested' note.
 
         Takes the submissions feed already fetched by the caller (never
-        re-fetches it), reads the TTL-cached companyfacts, detects quarterly
-        filings whose quarters are still absent because EDGAR hasn't
-        ingested their figures, and stores a plain-language note on the
-        company row for the overview page. Writes only when the note
-        changed. Never raises.
+        re-fetches it). Companyfacts is downloaded only when that feed
+        shows a quarterly filing newer than the stored marker, or an
+        in-window quarter that was never stored: with neither, the note
+        cannot name a missing quarter, so the multi-megabyte companyfacts
+        file is left untouched. Writes only when the note changed. Never
+        raises.
         """
         try:
-            companyfacts = companyfacts_with_predecessors(self.edgar_client, cik)
             db = self._session or get_session()
             try:
                 company = db.get(Company, cik)
@@ -1469,20 +1472,53 @@ class FinancialsService:
                 if not rows:
                     return
                 stored_ends = sorted(r.period_end.isoformat() for r in rows)
+                skipped = _read_skipped_quarters(company.xbrl_skipped_quarters)
+                marker = company.xbrl_filings_processed
+                fiscal_year_end = company.fiscal_year_end
                 newest = rows[0]
-                note = _pending_filing_note(
-                    submissions,
-                    companyfacts,
-                    stored_ends,
-                    company.xbrl_filings_processed,
-                    _read_skipped_quarters(company.xbrl_skipped_quarters),
-                    fiscal_year_end=company.fiscal_year_end,
-                    newest_end=newest.period_end,
-                    newest_label=(newest.fiscal_year, newest.fiscal_period),
+                newest_end = newest.period_end
+                newest_label = (newest.fiscal_year, newest.fiscal_period)
+                existing_note = company.pending_filing_note
+                # Submissions alone is enough to know there is nothing to
+                # explain. Companyfacts is what distinguishes "filed, facts
+                # not ingested yet" from "facts are there, extraction missed
+                # them", and that file is the expensive read.
+                needs_facts = bool(
+                    _pending_filing_candidates(
+                        submissions, stored_ends, marker, skipped
+                    )
                 )
-                if (company.pending_filing_note or None) != (note or None):
-                    company.pending_filing_note = note
-                    db.commit()
+            finally:
+                if self._session is None:
+                    db.close()
+
+            if needs_facts:
+                # Download only after the read transaction is closed, so a
+                # slow companyfacts response does not hold SQLite.
+                companyfacts = companyfacts_with_predecessors(
+                    self.edgar_client, cik
+                )
+            else:
+                companyfacts = {}
+            note = _pending_filing_note(
+                submissions,
+                companyfacts,
+                stored_ends,
+                marker,
+                skipped,
+                fiscal_year_end=fiscal_year_end,
+                newest_end=newest_end,
+                newest_label=newest_label,
+            )
+            if (existing_note or None) == (note or None):
+                return
+            db = self._session or get_session()
+            try:
+                company = db.get(Company, cik)
+                if company is None:
+                    return
+                company.pending_filing_note = note
+                db.commit()
             finally:
                 if self._session is None:
                     db.close()

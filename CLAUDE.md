@@ -75,7 +75,7 @@ There is no `ai/`, `pdf/`, or `jobs/` package.
 
 1. **SEC User-Agent header is required.** Every EDGAR call must include the configured `EDGAR_USER_AGENT`. SEC will IP-ban requests without it.
 2. **Rate-limit EDGAR to ≤10 req/sec.** `EdgarClient` defaults to 0.1s between uncached calls. Do not bypass it.
-3. **Cache raw filings to disk.** Re-parsing is cheap. Re-downloading is expensive and sometimes throttled. The cache directory is `.edgar_cache/` unless `EDGAR_CACHE_DIR` is set.
+3. **Cache raw filings to disk.** Re-parsing is cheap. Re-downloading is expensive and sometimes throttled. The cache directory is `.edgar_cache/` unless `EDGAR_CACHE_DIR` is set (`TICKERLENS_EDGAR_CACHE_DIR` is an alias; `EDGAR_CACHE_DIR` wins if both are set).
 4. **Never store API keys or the passcode in code.** Only `.env` (gitignored) or the host environment. Never commit `.env`. Docs name the variables and never their values.
 5. **The tearsheet shows "As of [date]".** Restated financials can change historical values. The printable tearsheet header carries that timestamp. CSV downloads identify company, period, and source in comment rows. Do not add a PDF library to satisfy this rule.
 6. **Don't bypass the concept-mapping layer.** XBRL line items use inconsistent tags across companies. Normalize through `data/xbrl.py`. Inline facts enter through `data/filing_xbrl.py` and then that same extractor.

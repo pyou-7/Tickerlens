@@ -325,6 +325,50 @@ def test_update_persists_note_for_lagging_filing(session: Session) -> None:
     assert note is not None and "Q2 FY2026" in note
 
 
+def test_update_skips_companyfacts_when_submissions_show_nothing_new(
+    session: Session,
+) -> None:
+    """No newer 10-Q/10-K and no in-window gap: do not read companyfacts."""
+    cik = "0000896159"
+    company = _company(cik=cik, marker="2026-07-28")
+    company.pending_filing_note = "stale note"
+    session.add(company)
+    session.add(_row(cik=cik, period_end=dt.date(2026, 6, 30),
+                     fiscal_year=2026, fiscal_period="Q2"))
+    session.commit()
+    subs = _subs(("10-Q", "2026-07-28", "2026-06-30"))
+    svc = _svc_with(session, subs, _facts("2026-06-30"))
+    svc.edgar_client.companyfacts.side_effect = AssertionError(
+        "companyfacts must not be downloaded"
+    )
+
+    svc._update_pending_filing_note("CB", cik, subs)
+
+    session.refresh(session.get(Company, cik))
+    assert session.get(Company, cik).pending_filing_note is None
+    svc.edgar_client.companyfacts.assert_not_called()
+
+
+def test_update_still_reads_companyfacts_when_filing_is_newer(
+    session: Session,
+) -> None:
+    """A filing past the marker still needs companyfacts to word the note."""
+    cik = "0000896159"
+    session.add(_company(cik=cik, marker="2026-04-28"))
+    session.add(_row(cik=cik, period_end=dt.date(2026, 3, 31),
+                     fiscal_year=2026, fiscal_period="Q1"))
+    session.commit()
+    subs = _subs(("10-Q", "2026-07-28", "2026-06-30"))
+    svc = _svc_with(session, subs, _facts())
+
+    svc._update_pending_filing_note("CB", cik, subs)
+
+    svc.edgar_client.companyfacts.assert_called_with(cik, fresh=False)
+    session.refresh(session.get(Company, cik))
+    note = session.get(Company, cik).pending_filing_note
+    assert note is not None and "Q2 FY2026" in note
+
+
 def test_update_clears_note_once_quarter_lands(session: Session) -> None:
     cik = "0000896159"
     company = _company(cik=cik, marker="2026-07-28")

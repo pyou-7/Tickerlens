@@ -37,7 +37,7 @@ The committed `tickerlens.db` is the local database (314 companies and 2,856 qua
 
 `TICKERLENS_PASSCODE` turns on `auth.py`. Exempt paths: `/login`, `/logout`, `/healthz`, `/static/*`, `/favicon.ico`. Success sets cookie `tickerlens_auth` for 30 days, or the client sends `Authorization: Bearer` and the passcode. Unset, the gate is off and startup logs a warning. No brute-force throttle and no login CSRF token, on purpose.
 
-Env var names: `EDGAR_USER_AGENT` (required), `EDGAR_CACHE_DIR`, `DATABASE_URL`, `TICKERLENS_PASSCODE`, `PORT`. Never write the values into the repo.
+Env var names: `EDGAR_USER_AGENT` (required), `EDGAR_CACHE_DIR` (alias `TICKERLENS_EDGAR_CACHE_DIR`; the first wins if both are set), `DATABASE_URL`, `TICKERLENS_PASSCODE`, `PORT`. Never write the values into the repo.
 
 ## Routes
 
