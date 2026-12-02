@@ -2627,6 +2627,7 @@ class FinancialsService:
                     dividend_date=ev.dividend_date,
                     ex_dividend_date=ev.ex_dividend_date,
                     is_watchlist=is_watch,
+                    date_pending=ev.date_pending,
                 )
             )
 
@@ -2641,8 +2642,8 @@ class FinancialsService:
         """Return upcoming earnings and catalyst dates for tracked companies (PRD §4.5).
 
         Blocking: fetches cold tickers from Yahoo (each bounded by the
-        calendar module's 10s timeout). Use :meth:`get_cached_upcoming_earnings`
-        on page renders that must not wait on the network.
+        calendar module's 10s timeout). Page renders use
+        :meth:`get_cached_upcoming_earnings` so they do not wait on the network.
         """
         from tickerlens.data.calendar import default_calendar_cache, EarningsEvent
 
@@ -2678,8 +2679,9 @@ class FinancialsService:
 
         Cold tickers kick off a background warmer (see
         ``data.calendar.warm_earnings_cache``) and render as date-less events
-        until the next render picks up live values. Home-page renders use this
-        so a cold calendar cache can never hang the page.
+        with ``date_pending`` set until a later render picks up live values.
+        The home strip and ``GET /calendar`` both use this, so a cold cache
+        cannot hang either page. They share ``default_calendar_cache``.
         """
         from tickerlens.data.calendar import (
             EarningsEvent,
@@ -2713,6 +2715,7 @@ class FinancialsService:
                     revenue_estimate_avg=None,
                     dividend_date=None,
                     ex_dividend_date=None,
+                    date_pending=True,
                 )
 
             return self._build_earnings_events(

@@ -31,6 +31,9 @@ class EarningsEvent:
     dividend_date: str | None
     ex_dividend_date: str | None
     is_watchlist: bool = False
+    # True only while this row is a cache miss the background warmer is
+    # still filling. A cached event with no earnings date stays False.
+    date_pending: bool = False
 
 
 def _safe_date_str(d: object) -> str | None:
@@ -159,11 +162,9 @@ class CalendarCache:
     def prefetch(self, tickers: list[str], max_workers: int = 6) -> None:
         """Fetch cold tickers concurrently, bounded; never raises.
 
-        The blocking ``get_upcoming_earnings`` path fetches serially through
-        ``get`` — with 50+ tracked companies a cold calendar cache turned
-        ``/calendar`` into a multi-minute render. Prefetching first cuts it to
-        roughly one fetch round-trip; each fetch is still bounded by the
-        calendar module's timeout.
+        ``get_upcoming_earnings`` calls this on the request. Page renders do
+        not: ``warm_earnings_cache`` calls it from a background thread so
+        ``/`` and ``/calendar`` can answer from whatever is already cached.
         """
         cold = [t for t in tickers if not self.event_fresh(t)]
         if not cold:

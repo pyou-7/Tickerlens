@@ -2132,6 +2132,7 @@ def test_get_cached_upcoming_earnings_never_fetches(session: Session, monkeypatc
     assert calls == []  # nothing fetched
     assert len(events) == 2
     assert all(e.earnings_date is None for e in events)
+    assert all(e.date_pending for e in events)
     assert {e.ticker for e in events} == {"AAPL", "MSFT"}
     assert {e.company_name for e in events} == {"Apple Inc.", "Microsoft Corp"}
     # Both tickers were cold, so the warmer was kicked off once with both.
@@ -2174,7 +2175,9 @@ def test_get_cached_upcoming_earnings_serves_cached(session: Session, monkeypatc
     assert calls == ["AAPL"]  # no new fetches
     by_ticker = {e.ticker: e for e in events}
     assert by_ticker["AAPL"].earnings_date == "2026-10-29"
+    assert by_ticker["AAPL"].date_pending is False
     assert by_ticker["MSFT"].earnings_date is None
+    assert by_ticker["MSFT"].date_pending is True
     # Dated events sort before date-less ones.
     assert events[0].ticker == "AAPL"
     # Only the cold ticker went to the warmer.

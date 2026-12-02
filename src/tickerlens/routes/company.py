@@ -64,11 +64,23 @@ def earnings_calendar(
     request: Request,
     filter: Literal["all", "watchlist"] = "all",
 ) -> HTMLResponse:
-    """Earnings calendar view of upcoming reporting dates (PRD §4.5)."""
-    events = _svc.get_upcoming_earnings(watchlist_only=(filter == "watchlist"))
+    """Earnings calendar view of upcoming reporting dates (PRD §4.5).
+
+    Renders from the same in-memory earnings cache as the home strip and
+    warms cache misses in the background. An HTMX request returns only the
+    events fragment so the page can pick up dates that have landed.
+    """
+    events = _svc.get_cached_upcoming_earnings(
+        watchlist_only=(filter == "watchlist")
+    )
+    template = (
+        "partials/calendar_events.html"
+        if request.headers.get("HX-Request")
+        else "calendar.html"
+    )
     return templates.TemplateResponse(
         request=request,
-        name="calendar.html",
+        name=template,
         context={
             "events": events,
             "filter": filter,
