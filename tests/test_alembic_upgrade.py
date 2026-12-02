@@ -1,9 +1,10 @@
 """``alembic upgrade head`` on an empty database and on the committed seed.
 
-The refreshed seed is already stamped at head (``04ce7a6b3d14``) and
-already contains the guidance columns. Upgrade on a copy must be a no-op
-for every stored row, and must still add those columns when they are
-absent. The committed ``tickerlens.db`` is only read.
+The refreshed seed is already stamped at head (``b6e2c84a1f09``) and
+already contains the guidance columns and ``disclosure_checked_at``.
+Upgrade on a copy must be a no-op for every stored row, and must still
+add those columns when they are absent. The committed ``tickerlens.db``
+is only read.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SEED_DB = REPO_ROOT / "tickerlens.db"
-HEAD = "04ce7a6b3d14"
+HEAD = "b6e2c84a1f09"
+PREVIOUS_HEAD = "04ce7a6b3d14"
 GUIDANCE_COLUMNS = (
     "management_guidance",
     "management_guidance_source",
@@ -137,6 +139,7 @@ def test_upgrade_head_on_empty_database(tmp_path: Path) -> None:
     quarterly = _columns(database, "quarterly_financials")
     for name in GUIDANCE_COLUMNS:
         assert name in quarterly
+    assert "disclosure_checked_at" in quarterly
     assert "press_release_highlights" in quarterly
     assert "total_assets" in quarterly
     companies = _columns(database, "companies")
@@ -198,3 +201,67 @@ def test_upgrade_head_on_committed_seed_preserves_rows(tmp_path: Path) -> None:
     assert _payload(database) == before
     assert _sha256(SEED_DB) == seed_hash
     assert _version(SEED_DB) == HEAD
+
+
+def test_upgrade_adds_disclosure_checked_at_without_rewriting_rows(tmp_path: Path) -> None:
+    """A seed stamped at the previous head, without the new column, gains
+    one nullable column. Every previously stored value stays put."""
+    database = tmp_path / "seed.db"
+    shutil.copy2(SEED_DB, database)
+    connection = sqlite3.connect(database)
+    try:
+        connection.execute(
+            "ALTER TABLE quarterly_financials DROP COLUMN disclosure_checked_at"
+        )
+        connection.execute(
+            "UPDATE alembic_version SET version_num = ?", (PREVIOUS_HEAD,)
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    before = _payload(database)
+    result = _upgrade(database)
+    assert result.returncode == 0, result.stderr
+    assert _version(database) == HEAD
+    assert "disclosure_checked_at" in _columns(database, "quarterly_financials")
+
+    after = _payload(database)
+    for table, (columns, rows) in before.items():
+        after_columns, after_rows = after[table]
+        if table != "quarterly_financials":
+            assert after_columns == columns
+            assert after_rows == rows
+            continue
+        assert "disclosure_checked_at" not in columns
+        assert after_columns == columns + ("disclosure_checked_at",)
+        assert len(after_rows) == len(rows)
+        for old, new in zip(rows, after_rows):
+            assert new[:-1] == old
+            assert new[-1] is None
+
+    again = _upgrade(database)
+    assert again.returncode == 0, again.stderr
+    assert _payload(database) == after
+
+
+def test_upgrade_skips_disclosure_checked_at_when_column_exists(tmp_path: Path) -> None:
+    """ensure_schema may add the column before Alembic runs. Upgrade must
+    not raise duplicate-column and must not rewrite the rows."""
+    database = tmp_path / "seed.db"
+    shutil.copy2(SEED_DB, database)
+    connection = sqlite3.connect(database)
+    try:
+        connection.execute(
+            "UPDATE alembic_version SET version_num = ?", (PREVIOUS_HEAD,)
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    before = _payload(database)
+    assert "disclosure_checked_at" in before["quarterly_financials"][0]
+    result = _upgrade(database)
+    assert result.returncode == 0, result.stderr
+    assert _version(database) == HEAD
+    assert _payload(database) == before

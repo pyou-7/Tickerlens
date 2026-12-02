@@ -4,7 +4,7 @@ Read-only check on 2026-12-02. No production host was contacted. Numbers below a
 
 The short version: the pages are not a live feed of filings. Quarterly numbers come from SQLite. Several pages still call Yahoo or SEC EDGAR on the way to answering, and for most companies that call repeats even when nothing new was filed.
 
-Slices 2 and 3 below, and the configurable-directory part of slice 10, are in the code now. The timings in this file are the before picture (a cold Apple overview still downloaded companyfacts when submissions already matched the stored marker, and each CIK lookup re-read `company_tickers.json`). What the filings check does now:
+Slices 1, 2, and 3, and the configurable-directory part of slice 10, are in the code now. The timings in this file are the before picture (a cold Apple overview still downloaded companyfacts when submissions already matched the stored marker, each CIK lookup re-read `company_tickers.json`, and a blank disclosure crawl ran again on the next view). What the filings check does now:
 
 - It still reads the small submissions feed, at most once per 6 hours per company per process. It downloads companyfacts only when that feed shows a 10-Q/10-K newer than `xbrl_filings_processed`, or an in-window quarter that was never stored. `POST /company/{ticker}/refresh` still requests companyfacts with `fresh=True`, including when the marker is already current.
 - The "filed but not in the feed yet" sentence can lag until the next real refresh. That refresh is what reads companyfacts and decides whether the quarter is actually missing from the feed.
@@ -80,7 +80,9 @@ SQLite is not the delay at this size. `EXPLAIN QUERY PLAN` for "quarters for one
 - Nine earnings-release exhibits: 1.52 s combined, 1,528,270 bytes.
 - Those live EDGAR calls add up to 3.97 s of the 4.34 s wall time.
 
-After that request, all 9 AAPL quarters still had blank guidance (highlights and transcripts were already filled). The crawl found nothing to store, so the next overview, detail, slicer change, and tearsheet do it again. In the seed, 223 of 303 companies have at least one blank highlights, guidance, or transcript field (1,185 quarters missing guidance, 933 missing a transcript excerpt, 16 missing highlights). 80 companies, including NVDA and AMZN, are filled and skip the crawl.
+After that request, all 9 AAPL quarters still had blank guidance (highlights and transcripts were already filled). The crawl found nothing to store, so the next overview, detail, slicer change, and tearsheet used to do it again. In the seed measured that day, 223 of 303 companies had at least one blank highlights, guidance, or transcript field (1,185 quarters missing guidance, 933 missing a transcript excerpt, 16 missing highlights). 80 companies, including NVDA and AMZN, are filled and skip the crawl.
+
+Slice 1 is in the code. A finished exhibit check that leaves a blank highlights, guidance, or transcript field writes `quarterly_financials.disclosure_checked_at`. Later overview, detail, slicer, and tearsheet requests skip that quarter until `DISCLOSURE_EMPTY_CHECK_TTL` (6 hours). `POST /company/{ticker}/refresh` ignores the stamp. A download or parse error does not write it. An extractor fix stays hidden until the stamp expires or someone uses Refresh.
 
 ### Yahoo samples from this run
 
@@ -104,9 +106,9 @@ Parsing `company_tickers.json` (792,983 bytes, 10,358 entries) took a median of 
 
 ## Fixes, one slice each
 
-Each slice is independent. Slices 2 and 3, and the env-var half of slice 10, are applied. The rest of this list is still open. The numbers above were measured before those three.
+Each slice is independent. Slices 1, 2, and 3, and the env-var half of slice 10, are in the code. The rest of this list is still open. The numbers above were measured before those slices.
 
-1. **Remember a disclosure crawl that stored nothing.** When highlights, guidance, or a transcript excerpt come back empty, record that the quarter was checked (a date on the row, or a TTL next to the existing filings flag) and do not download those indexes and exhibits on the next view. Today a blank field is indistinguishable from "never tried," and AAPL stayed blank after a full crawl. Risk: an extractor improvement stays invisible until the marker expires. A few hours, matching the EDGAR disk TTL, limits that. Low risk compared with the current every-request crawl.
+1. **Remember a disclosure crawl that stored nothing.** Done. The stamp is `disclosure_checked_at` on the quarter, added by `ensure_schema()` and by Alembic `b6e2c84a1f09` (the revision adds the column only when it is missing). The skip window is `DISCLOSURE_EMPTY_CHECK_TTL`, 6 hours. Refresh still recrawls. Risk, unchanged: an extractor improvement stays invisible until the stamp expires or Refresh is used.
 
 2. **Do not download companyfacts when submissions shows nothing new.** Applied. `refresh_financials_if_stale` already decides whether a re-pull is needed. `_update_pending_filing_note` used to fetch companyfacts on the "no refresh" path (a 4.3 MB file and 222 ms for AAPL, before the exhibit crawl). It now reads companyfacts only when submissions shows a 10-Q/10-K newer than the stored marker or an in-window gap. Risk, accepted: the "filed but not in the feed yet" sentence can lag until the next real refresh. The refresh path still downloads companyfacts when the marker is behind, which is when that sentence matters, and `POST /company/{ticker}/refresh` still downloads it with `fresh=True` even when the marker is current.
 

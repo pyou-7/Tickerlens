@@ -55,10 +55,10 @@ There is no `ai/`, `pdf/`, or `jobs/` package.
 
 - The app is deployed as a Docker image (`Dockerfile`, `entrypoint.sh`) with a committed seed database (`tickerlens.db`: 314 companies, 2,856 quarterly rows when last counted on 2026-12-02).
 - Startup runs `create_tables()` and `ensure_schema()`.
-- Alembic head is `04ce7a6b3d14`. The seed file is stamped at head. `alembic upgrade head` on it does not rewrite rows. Details are in `docs/AGENT_HANDOFF.md`.
+- Alembic head is `b6e2c84a1f09`. The seed file is stamped at head. `alembic upgrade head` on it does not rewrite rows. Details are in `docs/AGENT_HANDOFF.md`.
 - Passcode gate: `src/tickerlens/auth.py`. Routes are listed in `README.md`.
 - XBRL joins use the period `end` date. Concept choice stays in `data/xbrl.py`. Inline-XBRL gap-fill stays in `data/filing_xbrl.py`.
-- `tests/` holds 2,651 test functions. Run `uv run pytest`. The 2026-12-01 docs refresh did not execute the suite.
+- `tests/` holds 2,685 test functions. Run `uv run pytest`. The 2026-12-01 docs refresh did not execute the suite.
 - Work through batch 310 is logged in `docs/PROJECT_STATUS.md`. Open gaps are at the top of that file: the Railway volume DB is seed-once; earnings alerts, the revenue-breakdown card, and an LLM call are not in the code; Capacitor is a config scaffold.
 
 ## Conventions
