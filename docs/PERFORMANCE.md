@@ -73,7 +73,9 @@ SQLite is not the delay at this size. `EXPLAIN QUERY PLAN` for "quarters for one
 - Nine earnings-release exhibits: 1.52 s combined, 1,528,270 bytes.
 - Those live EDGAR calls add up to 3.97 s of the 4.34 s wall time.
 
-After that request, all 9 AAPL quarters still had blank guidance (highlights and transcripts were already filled). The crawl found nothing to store, so the next overview, detail, slicer change, and tearsheet do it again. In the seed, 223 of 303 companies have at least one blank highlights, guidance, or transcript field (1,185 quarters missing guidance, 933 missing a transcript excerpt, 16 missing highlights). 80 companies, including NVDA and AMZN, are filled and skip the crawl.
+After that request, all 9 AAPL quarters still had blank guidance (highlights and transcripts were already filled). The crawl found nothing to store, so the next overview, detail, slicer change, and tearsheet used to do it again. In the seed measured that day, 223 of 303 companies had at least one blank highlights, guidance, or transcript field (1,185 quarters missing guidance, 933 missing a transcript excerpt, 16 missing highlights). 80 companies, including NVDA and AMZN, are filled and skip the crawl.
+
+Slice 1 is in the code. A finished exhibit check that leaves a blank highlights, guidance, or transcript field writes `quarterly_financials.disclosure_checked_at`. Later overview, detail, slicer, and tearsheet requests skip that quarter until `DISCLOSURE_EMPTY_CHECK_TTL` (6 hours). `POST /company/{ticker}/refresh` ignores the stamp. A download or parse error does not write it. An extractor fix stays hidden until the stamp expires or someone uses Refresh.
 
 ### Yahoo samples from this run
 
@@ -97,9 +99,9 @@ Parsing `company_tickers.json` (792,983 bytes, 10,358 entries) took a median of 
 
 ## Fixes, one slice each
 
-Each slice is independent. None of them were applied in this pass.
+Each slice is independent. Slice 1 is in the code. The others were not applied in the measurement pass.
 
-1. **Remember a disclosure crawl that stored nothing.** When highlights, guidance, or a transcript excerpt come back empty, record that the quarter was checked (a date on the row, or a TTL next to the existing filings flag) and do not download those indexes and exhibits on the next view. Today a blank field is indistinguishable from "never tried," and AAPL stayed blank after a full crawl. Risk: an extractor improvement stays invisible until the marker expires. A few hours, matching the EDGAR disk TTL, limits that. Low risk compared with the current every-request crawl.
+1. **Remember a disclosure crawl that stored nothing.** Done. The stamp is `disclosure_checked_at` on the quarter, added by `ensure_schema()` and by Alembic `b6e2c84a1f09` (the revision adds the column only when it is missing). The skip window is `DISCLOSURE_EMPTY_CHECK_TTL`, 6 hours. Refresh still recrawls. Risk, unchanged: an extractor improvement stays invisible until the stamp expires or Refresh is used.
 
 2. **Do not download companyfacts when submissions shows nothing new.** `refresh_financials_if_stale` already decides whether a re-pull is needed. `_update_pending_filing_note` still fetches companyfacts on the "no refresh" path. That was a 4.3 MB file and 222 ms for AAPL, before the exhibit crawl. Skip it when the latest 10-Q/10-K is not newer than the stored marker and there is no in-window gap. Risk: the "filed but not ingested yet" sentence can lag until the next real refresh. The refresh path already downloads companyfacts when the marker is behind, which is when that sentence matters. Low risk if the skip uses that same condition.
 

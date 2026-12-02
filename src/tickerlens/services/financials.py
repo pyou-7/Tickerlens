@@ -141,6 +141,12 @@ _filings_check_lock = threading.Lock()
 # and the existing any-None lazy triggers (detail backfill, enrich, refresh)
 # complete them on later visits — progressive, self-healing, never raising.
 DISCLOSURE_BACKFILL_BUDGET_SECONDS = 30.0
+# A quarter whose blank highlights, guidance, or transcript field was already
+# checked against its earnings exhibit and came back empty is not crawled
+# again until this elapses. Same length as the EDGAR disk-cache TTL, so an
+# extractor fix shows up on the next cache cycle instead of on every page
+# view. The manual Refresh path passes force=True and ignores the stamp.
+DISCLOSURE_EMPTY_CHECK_TTL = 6 * 3600  # seconds
 
 
 def _latest_quarterly_filing_date(submissions: dict) -> str | None:
@@ -1157,6 +1163,36 @@ def _is_blank_disclosure(value: str | None) -> bool:
     return value is None or not value.strip()
 
 
+def _has_blank_disclosure(row: QuarterlyFinancial) -> bool:
+    """True when highlights, guidance, or the transcript excerpt is blank."""
+    return (
+        _is_blank_disclosure(row.press_release_highlights)
+        or _is_blank_disclosure(row.management_guidance)
+        or _is_blank_disclosure(row.transcript_excerpts)
+    )
+
+
+def _utc_now() -> dt.datetime:
+    """Naive UTC timestamp, matching the other datetime columns."""
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def _disclosure_check_is_fresh(
+    checked_at: dt.datetime | None, now: dt.datetime
+) -> bool:
+    """True when a negative exhibit check is still inside the skip window.
+
+    A missing stamp, a non-datetime value, or a timestamp in the future is
+    not fresh: the crawl runs. Fresh means ``0 <= age < DISCLOSURE_EMPTY_CHECK_TTL``.
+    """
+    if not isinstance(checked_at, dt.datetime):
+        return False
+    if checked_at.tzinfo is not None:
+        checked_at = checked_at.astimezone(dt.timezone.utc).replace(tzinfo=None)
+    age = (now - checked_at).total_seconds()
+    return 0 <= age < DISCLOSURE_EMPTY_CHECK_TTL
+
+
 _QUARTER_LABEL_RE = re.compile(r"\bQ([1-4])\s+FY(\d{4})\b")
 
 
@@ -1552,12 +1588,17 @@ class FinancialsService:
         ticker: str,
         session: Session | None = None,
         disclosure_budget_seconds: float | None = DISCLOSURE_BACKFILL_BUDGET_SECONDS,
+        *,
+        force_disclosure_recrawl: bool = False,
     ) -> None:
         """Update description, price, and market cap for an existing company.
 
         ``disclosure_budget_seconds`` (batch 89) bounds the per-quarter 8-K
         exhibit crawl so first-view renders never hang on a slow filer; the
         remaining quarters self-heal on later visits. ``None`` = unbounded.
+
+        ``force_disclosure_recrawl`` ignores a recent negative exhibit check.
+        The manual Refresh route sets it. Ordinary page views do not.
         """
         cik = _resolve_cik(self.edgar_client, ticker)
         db = session or self._session or get_session()
@@ -1596,7 +1637,9 @@ class FinancialsService:
                 if disclosure_budget_seconds is None
                 else time.monotonic() + disclosure_budget_seconds
             )
-            self._enrich_press_release_highlights(db, ticker, cik, deadline=deadline)
+            self._enrich_press_release_highlights(
+                db, ticker, cik, deadline=deadline, force=force_disclosure_recrawl
+            )
 
             # One valuation snapshot per day — powers the "signal changed"
             # indicator on the Overview card (PRD §4.11).
@@ -1635,7 +1678,13 @@ class FinancialsService:
             return None, None
 
     def _enrich_press_release_highlights(
-        self, db: Session, ticker: str, cik: str, deadline: float | None = None
+        self,
+        db: Session,
+        ticker: str,
+        cik: str,
+        deadline: float | None = None,
+        *,
+        force: bool = False,
     ) -> None:
         """Fill missing per-period press-release highlights from 8-K ex-99 exhibits.
 
@@ -1656,6 +1705,14 @@ class FinancialsService:
         checks let exactly one such row (PCAR Q1 FY2026, stored '') sit
         unfillable forever: the lazy trigger fired on its NULL guidance,
         but the highlights fill skipped it because '' is not None.
+
+        A completed check that leaves a field blank stamps
+        ``disclosure_checked_at``. Page views skip that quarter until
+        ``DISCLOSURE_EMPTY_CHECK_TTL`` elapses, so a blank result is not
+        re-downloaded on every overview, detail, slicer, and tearsheet
+        request. ``force`` (the Refresh button) ignores the stamp. A download
+        or parse error does not stamp, so the next view retries. Quarters the
+        deadline never reaches are not stamped either.
         """
         rows: list[QuarterlyFinancial] = (
             db.execute(
@@ -1664,14 +1721,19 @@ class FinancialsService:
             .scalars()
             .all()
         )
+        now = _utc_now()
         # Latest-first: under a deadline the most-viewed rows fill first.
+        # A fresh negative check is not "missing" for this visit unless the
+        # caller is forcing a recrawl.
         missing = sorted(
             (
                 r
                 for r in rows
-                if _is_blank_disclosure(r.press_release_highlights)
-                or _is_blank_disclosure(r.management_guidance)
-                or _is_blank_disclosure(r.transcript_excerpts)
+                if _has_blank_disclosure(r)
+                and (
+                    force
+                    or not _disclosure_check_is_fresh(r.disclosure_checked_at, now)
+                )
             ),
             key=lambda r: r.period_end,
             reverse=True,
@@ -1705,8 +1767,14 @@ class FinancialsService:
                 break
             period = by_period_end.get(row.period_end)
             if period is None:
+                # Discovery ran and this quarter has no earnings exhibit.
+                # Remember that so the next view does not re-download the
+                # filing indexes just to learn the same thing.
+                row.disclosure_checked_at = now
                 continue
-            hl, hl_src, gd, gd_src, ex, ex_src = self._fetch_press_release_disclosures(cik, period)
+            hl, hl_src, gd, gd_src, ex, ex_src, checked = (
+                self._read_exhibit_disclosures(cik, period)
+            )
             # Never overwrite a previously-good value — only fill fields that
             # are still missing (a transient failure never wipes good data).
             # Batch 149: blank ('' / whitespace) counts as missing, not good.
@@ -1734,6 +1802,10 @@ class FinancialsService:
                 )
                 if corrected is not None:
                     setattr(row, attr, corrected)
+            if not _has_blank_disclosure(row):
+                row.disclosure_checked_at = None
+            elif checked:
+                row.disclosure_checked_at = now
 
     def _fetch_press_release_highlights(
         self, cik: str, period: EarningsPeriod
@@ -1750,6 +1822,22 @@ class FinancialsService:
         Best-effort: any network or parse failure yields (None, None, ...) and is
         logged, never raised — enrichment must not fail on missing narrative.
         """
+        hl, hl_src, gd, gd_src, ex, ex_src, _checked = self._read_exhibit_disclosures(
+            cik, period
+        )
+        return hl, hl_src, gd, gd_src, ex, ex_src
+
+    def _read_exhibit_disclosures(
+        self, cik: str, period: EarningsPeriod
+    ) -> tuple[
+        str | None, str | None, str | None, str | None, str | None, str | None, bool
+    ]:
+        """Read one earnings exhibit. The last element is whether the check finished.
+
+        ``checked`` is True when there is no exhibit URL or the download and
+        extractors ran. It is False when the download or parse raised, so the
+        caller does not record a negative result for a transient failure.
+        """
         try:
             url = er_doc_url(cik, period)
             if url is None:
@@ -1758,7 +1846,7 @@ class FinancialsService:
                 logger.info(
                     "No ex-99 exhibit for CIK %s period %s", cik, period.quarter_label
                 )
-                return None, None, None, None, None, None
+                return None, None, None, None, None, None, True
             html = self.edgar_client.fetch_text(url)
             hl = extract_press_release_highlights(html)
             hl_src = f"Earnings release {period.quarter_label}" if hl else None
@@ -1766,13 +1854,13 @@ class FinancialsService:
             gd_src = f"8-K guidance, {period.quarter_label}" if gd else None
             ex = extract_transcript_excerpts(html)
             ex_src = f"8-K remarks, {period.quarter_label}" if ex else None
-            return hl, hl_src, gd, gd_src, ex, ex_src
+            return hl, hl_src, gd, gd_src, ex, ex_src, True
         except Exception:
             logger.warning(
                 "Press-release extraction failed for CIK %s period %s",
                 cik, period.quarter_label, exc_info=True,
             )
-            return None, None, None, None, None, None
+            return None, None, None, None, None, None, False
 
     def get_overview(self, ticker: str, session: Session | None = None) -> CompanyOverview:
         """Return everything needed to render the Overview page."""
@@ -2803,8 +2891,9 @@ class FinancialsService:
             # highlights / guidance / transcript excerpts, so the detail page
             # would render "Not available for this period" forever. Fill them
             # lazily on first detail view — best-effort and never raising; the
-            # enrichment short-circuits once rows are filled and SEC responses
-            # are disk-cached, so repeat visits stay cheap. Batch 89: the crawl
+            # enrichment short-circuits once rows are filled, and a completed
+            # check that stored nothing is skipped until
+            # DISCLOSURE_EMPTY_CHECK_TTL. Batch 89: the crawl
             # is time-budgeted and latest-first — a slow filer adds at most
             # DISCLOSURE_BACKFILL_BUDGET_SECONDS to the render, and the
             # remaining NULLs self-heal on the next visit.
