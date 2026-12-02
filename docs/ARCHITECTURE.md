@@ -165,7 +165,7 @@ Settings (`config.py`), all optional except the user agent:
 | Env name | Default |
 |---|---|
 | `EDGAR_USER_AGENT` | required, no default |
-| `EDGAR_CACHE_DIR` | `.edgar_cache` |
+| `EDGAR_CACHE_DIR` | `.edgar_cache` (`TICKERLENS_EDGAR_CACHE_DIR` is an alias; `EDGAR_CACHE_DIR` wins if both are set) |
 | `DATABASE_URL` | `sqlite:///tickerlens.db` |
 | `TICKERLENS_PASSCODE` | unset (gate off) |
 

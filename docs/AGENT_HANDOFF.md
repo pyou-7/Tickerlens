@@ -27,7 +27,7 @@ uv run pytest
 
 The committed `tickerlens.db` is the local database (314 companies and 2,856 quarterly rows on 2026-12-02; 130 valuation snapshots). Its `alembic_version` is head, `b6e2c84a1f09` (`disclosure_checked_at`). `alembic upgrade head` on that file is a no-op. App startup still calls `create_tables()` and `ensure_schema()` (`models/database.py`), which ALTER in any missing nullable model columns that have no revision.
 
-`tests/` has 2,685 `def test_` functions and no parametrize marks. On 2026-12-02 the suite was 2,265 passed, 419 skipped, 1 xfailed.
+`tests/` has 2,692 `def test_` functions and no parametrize marks. On 2026-12-02 the suite was 2,272 passed, 419 skipped, 1 xfailed.
 
 ## Deploy and passcode
 
@@ -37,7 +37,7 @@ The committed `tickerlens.db` is the local database (314 companies and 2,856 qua
 
 `TICKERLENS_PASSCODE` turns on `auth.py`. Exempt paths: `/login`, `/logout`, `/healthz`, `/static/*`, `/favicon.ico`. Success sets cookie `tickerlens_auth` for 30 days, or the client sends `Authorization: Bearer` and the passcode. Unset, the gate is off and startup logs a warning. No brute-force throttle and no login CSRF token, on purpose.
 
-Env var names: `EDGAR_USER_AGENT` (required), `EDGAR_CACHE_DIR`, `DATABASE_URL`, `TICKERLENS_PASSCODE`, `PORT`. Never write the values into the repo.
+Env var names: `EDGAR_USER_AGENT` (required), `EDGAR_CACHE_DIR` (alias `TICKERLENS_EDGAR_CACHE_DIR`; the first wins if both are set), `DATABASE_URL`, `TICKERLENS_PASSCODE`, `PORT`. Never write the values into the repo.
 
 ## Routes
 

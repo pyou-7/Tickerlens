@@ -4255,3 +4255,13 @@ Related: the disclosure pipeline's `discover_earnings_filings` still reads only 
 **Why:** Addresses user request to "make our websites a phone app too" with optimal efficiency and modern tech stacks, eliminating the need to duplicate complex financial models and UI in a secondary codebase.
 
 **Blast radius:** Pure additive PWA and mobile assets; 100% backwards compatible with existing desktop web routes. Green tests across 1,333 tests.
+
+---
+
+## 2026-12-02 — Skip companyfacts when submissions is current; share the ticker list
+
+**What:** The filings check no longer downloads companyfacts when submissions shows no 10-Q/10-K newer than `xbrl_filings_processed` and no in-window gap. `cik_for_ticker` resolves from the process-wide parsed `company_tickers` list `/api/search` already keeps. The EDGAR disk cache accepts `TICKERLENS_EDGAR_CACHE_DIR` as an alias of `EDGAR_CACHE_DIR` and still defaults to `.edgar_cache`. The entrypoint was not changed.
+
+**Why:** A cold Apple overview downloaded a 4.3 MB companyfacts file after submissions had already shown the stored marker was current, and each overview re-parsed the 793 KB ticker file about 14 times. The pending-filing sentence can lag until the next real refresh, which is the pull that still downloads companyfacts (`fresh=True` when the marker is behind, and on `POST /company/{ticker}/refresh` even when the marker is current). A ticker the SEC adds after process start waits until restart, which search already did.
+
+**Alternatives considered:** Pointing the entrypoint's cache at `/data` (rejected for this change — the directory stays an unset-by-default env var). A second in-process ticker cache beside the search list (rejected — one parsed copy).
