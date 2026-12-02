@@ -1,5 +1,7 @@
 """Unit tests for EdgarClient ticker resolution."""
 
+from pathlib import Path
+
 import pytest
 
 import httpx
@@ -8,6 +10,11 @@ from tickerlens.data.edgar import EdgarClient
 
 
 def _client_with_tickers(monkeypatch) -> EdgarClient:
+    from tickerlens.services import search as search_mod
+
+    # cik_for_ticker reads the process-wide parsed list. Drop it so this
+    # client's company_tickers stub is what gets parsed.
+    monkeypatch.setattr(search_mod, "_entries_cache", None)
     client = EdgarClient()
     monkeypatch.setattr(
         client,
@@ -36,6 +43,107 @@ def test_cik_for_ticker_still_raises_for_unknown(monkeypatch) -> None:
     client = _client_with_tickers(monkeypatch)
     with pytest.raises(KeyError):
         client.cik_for_ticker("ZZZZ")
+
+
+def test_cik_for_ticker_parses_company_tickers_once_per_process(
+    tmp_path, monkeypatch
+) -> None:
+    """Two lookups, and a second client, must not re-read the ticker file.
+
+    The parsed list is the same one /api/search keeps. A ticker written to
+    the file after that parse stays unresolved until the process cache is
+    dropped (a restart).
+    """
+    import json
+
+    from tickerlens.data.edgar import SEC_TICKERS_URL
+    from tickerlens.services import search as search_mod
+
+    monkeypatch.setattr(search_mod, "_entries_cache", None)
+    client = EdgarClient(
+        user_agent="Tickerlens test@example.com",
+        cache_dir=tmp_path,
+        cache_ttl_seconds=3600,
+    )
+    payload = {
+        "0": {"ticker": "AAPL", "cik_str": 320193, "title": "Apple Inc."},
+        "1": {"ticker": "BRK-B", "cik_str": 1067983, "title": "Berkshire Hathaway Inc."},
+    }
+    cache_file = client._cache_file(SEC_TICKERS_URL)
+    cache_file.write_text(json.dumps(payload))
+    client._get = MagicMock(side_effect=AssertionError("ticker lookup must not use the network"))
+
+    reads = {"n": 0}
+    real = EdgarClient.company_tickers
+
+    def _counting(self):
+        reads["n"] += 1
+        return real(self)
+
+    monkeypatch.setattr(EdgarClient, "company_tickers", _counting)
+
+    assert client.cik_for_ticker("aapl") == "0000320193"
+    assert client.cik_for_ticker("BRK.B") == "0001067983"
+    other = EdgarClient(
+        user_agent="Tickerlens test@example.com",
+        cache_dir=tmp_path,
+        cache_ttl_seconds=3600,
+    )
+    other._get = MagicMock(side_effect=AssertionError("ticker lookup must not use the network"))
+    assert other.cik_for_ticker("AAPL") == "0000320193"
+    assert reads["n"] == 1
+    client._get.assert_not_called()
+    other._get.assert_not_called()
+
+    cache_file.write_text(json.dumps({
+        **payload,
+        "2": {"ticker": "NEW", "cik_str": 1, "title": "New Co"},
+    }))
+    with pytest.raises(KeyError):
+        client.cik_for_ticker("NEW")
+    assert reads["n"] == 1
+
+
+def test_edgar_cache_dir_defaults_and_accepts_env_names(tmp_path, monkeypatch) -> None:
+    """The disk cache stays `.edgar_cache` unless an env var points elsewhere.
+
+    No network: the client only creates the directory and writes a stubbed
+    response into it. `EDGAR_CACHE_DIR` wins when both names are set.
+    An explicit cache_dir argument still overrides the environment.
+    """
+    from tickerlens.config import get_settings
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("EDGAR_CACHE_DIR", raising=False)
+    monkeypatch.delenv("TICKERLENS_EDGAR_CACHE_DIR", raising=False)
+    monkeypatch.setenv("EDGAR_USER_AGENT", "Tickerlens test@example.com")
+    get_settings.cache_clear()
+    try:
+        client = EdgarClient()
+        assert client.cache_dir == Path(".edgar_cache")
+        assert (tmp_path / ".edgar_cache").is_dir()
+
+        alias = tmp_path / "alias-cache"
+        monkeypatch.setenv("TICKERLENS_EDGAR_CACHE_DIR", str(alias))
+        get_settings.cache_clear()
+        aliased = EdgarClient()
+        assert aliased.cache_dir == alias
+        aliased._get = _stub_get({"ok": True})
+        assert aliased.fetch_json("https://data.sec.gov/submissions/CIK0000000001.json") == {"ok": True}
+        assert list(alias.glob("*.json"))
+        aliased._get.assert_called_once()
+
+        preferred = tmp_path / "preferred-cache"
+        monkeypatch.setenv("EDGAR_CACHE_DIR", str(preferred))
+        get_settings.cache_clear()
+        both = EdgarClient()
+        assert both.cache_dir == preferred
+
+        explicit = tmp_path / "explicit-cache"
+        overridden = EdgarClient(cache_dir=explicit)
+        assert overridden.cache_dir == explicit
+    finally:
+        get_settings.cache_clear()
 
 
 # ── disk-cache TTL (batch 37) ────────────────────────────────────────────────

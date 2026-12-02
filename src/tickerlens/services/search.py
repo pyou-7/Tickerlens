@@ -9,6 +9,7 @@ rarely, and navigation resolves the CIK live anyway).
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 from pydantic import BaseModel
@@ -62,14 +63,25 @@ def _entries_from_tickers(company_tickers: dict[str, Any]) -> list[dict[str, str
 
 
 _entries_cache: list[dict[str, str]] | None = None
+_entries_lock = threading.Lock()
 
 
 def get_search_entries(edgar_client) -> list[dict[str, str]]:
-    """Parse ``company_tickers.json`` into search entries (cached per process)."""
+    """Parse ``company_tickers.json`` into search entries (one copy per process).
+
+    ``EdgarClient.cik_for_ticker`` resolves tickers from this same list, so
+    an overview does not re-read the file on every CIK lookup. The first
+    caller in the process parses it; later callers, including a second
+    ``EdgarClient``, reuse the list. A ticker published by the SEC after
+    that parse is invisible until the process restarts.
+    """
     global _entries_cache
-    if _entries_cache is None:
-        _entries_cache = _entries_from_tickers(edgar_client.company_tickers())
-    return _entries_cache
+    if _entries_cache is not None:
+        return _entries_cache
+    with _entries_lock:
+        if _entries_cache is None:
+            _entries_cache = _entries_from_tickers(edgar_client.company_tickers())
+        return _entries_cache
 
 
 def search_companies(query: str, entries: list[dict[str, str]]) -> list[SearchResult]:

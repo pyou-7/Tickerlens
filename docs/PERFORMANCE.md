@@ -4,6 +4,13 @@ Read-only check on 2026-12-02. No production host was contacted. Numbers below a
 
 The short version: the pages are not a live feed of filings. Quarterly numbers come from SQLite. Several pages still call Yahoo or SEC EDGAR on the way to answering, and for most companies that call repeats even when nothing new was filed.
 
+Slices 1, 2, and 3, and the configurable-directory part of slice 10, are in the code now. The timings in this file are the before picture (a cold Apple overview still downloaded companyfacts when submissions already matched the stored marker, each CIK lookup re-read `company_tickers.json`, and a blank disclosure crawl ran again on the next view). What the filings check does now:
+
+- It still reads the small submissions feed, at most once per 6 hours per company per process. It downloads companyfacts only when that feed shows a 10-Q/10-K newer than `xbrl_filings_processed`, or an in-window quarter that was never stored. `POST /company/{ticker}/refresh` still requests companyfacts with `fresh=True`, including when the marker is already current.
+- The "filed but not in the feed yet" sentence can lag until the next real refresh. That refresh is what reads companyfacts and decides whether the quarter is actually missing from the feed.
+- `cik_for_ticker` uses the parsed company list `/api/search` already keeps, one copy per process. A ticker the SEC adds after startup is invisible until restart, which was already true for search.
+- The EDGAR disk cache is `.edgar_cache` unless `EDGAR_CACHE_DIR` or `TICKERLENS_EDGAR_CACHE_DIR` is set. If both are set, `EDGAR_CACHE_DIR` wins. The entrypoint does not set either variable and does not point the cache at `/data`.
+
 ## Is it pulling real-time data?
 
 No streaming feed, no scheduler, and no startup download of quotes or filings. `entrypoint.sh` starts one uvicorn process (`--host 0.0.0.0 --port ${PORT:-8123}`, no `--workers`, so one worker). The lifespan hook only runs `create_tables()`, `ensure_schema()`, and the passcode warning.
@@ -15,7 +22,7 @@ What a visitor can still trigger:
 | `GET /` | SQLite: watchlist, six benchmark tickers, all companies for the earnings strip | Does not wait on the network. Starts background Yahoo refreshes for benchmark and watchlist quotes, the ten popular-bar day-changes, and an earnings date for every tracked company. Until those finish, the popular bar uses a hardcoded percent and the home strip has no dates. |
 | `GET /calendar` | SQLite company list, then Yahoo | Waits. `get_upcoming_earnings` asks Yahoo for every tracked company (303 in the seed), six at a time, each with a 10 second timeout. |
 | `GET /api/search` | SEC `company_tickers.json` | One read of that file per process, then a memory cache. No per-keystroke EDGAR call after that. |
-| `GET /company/{ticker}` | SQLite quarters, then a rules briefing | Waits on a Yahoo quote when the 5-minute quote cache is cold. At most once per 6 hours per process (and again after every restart): EDGAR submissions, then the full companyfacts JSON even when no newer 10-Q/10-K needs storing. If any stored quarter is missing highlights, guidance, or a transcript excerpt, it also downloads filing indexes and exhibits, up to 30 seconds. An unknown ticker runs `fetch_and_persist` plus `enrich_company` (EDGAR, Yahoo, Wikipedia, risk factors, exhibits). |
+| `GET /company/{ticker}` | SQLite quarters, then a rules briefing | Waits on a Yahoo quote when the 5-minute quote cache is cold. At most once per 6 hours per process (and again after every restart): EDGAR submissions, then companyfacts only when that feed shows a 10-Q/10-K newer than the stored marker or an in-window gap. The cold measurement below is from before that skip: it downloaded the full companyfacts JSON even when nothing new needed storing. If any stored quarter is missing highlights, guidance, or a transcript excerpt, it also downloads filing indexes and exhibits, up to 30 seconds. An unknown ticker runs `fetch_and_persist` plus `enrich_company` (EDGAR, Yahoo, Wikipedia, risk factors, exhibits). |
 | `GET /company/{ticker}/news` | Google News RSS | Separate request. The overview shell loads it with HTMX after paint. 10 second timeout, 30 minute cache. |
 | `GET /company/{ticker}/detail` and `GET /company/{ticker}/detail/data` | Same SQLite rows as the overview | Same quote refresh and filings check as the overview. `get_detail` runs the exhibit crawl again whenever a disclosure field is still blank, including HTMX slicer changes. |
 | `GET /company/{ticker}/compare` and the CSV/ZIP downloads | SQLite | No quote refresh and no filings check. An unknown ticker still seeds from EDGAR. |
@@ -27,7 +34,7 @@ What a visitor can still trigger:
 
 Caches and limits already in the code:
 
-- EDGAR disk cache, 6 hour TTL, under `.edgar_cache` (or `EDGAR_CACHE_DIR`). httpx timeout 30 seconds. At least 0.1 seconds between uncached calls. On failure, serve a stale file and skip that URL for 5 minutes. The Docker image does not point this directory at `/data`, so a new container starts with an empty cache. The 6 hour "already checked" flag is in process memory and also resets on restart.
+- EDGAR disk cache, 6 hour TTL, under `.edgar_cache` unless `EDGAR_CACHE_DIR` or `TICKERLENS_EDGAR_CACHE_DIR` is set (`EDGAR_CACHE_DIR` wins when both are). httpx timeout 30 seconds. At least 0.1 seconds between uncached calls. On failure, serve a stale file and skip that URL for 5 minutes. The Docker image does not point this directory at `/data`, so a new container starts with an empty cache unless the host sets one of those variables. The 6 hour "already checked" flag is in process memory and also resets on restart.
 - Yahoo quotes, 5 minute memory TTL, 15 second timeout. A failed fetch keeps the last good value. Company pages call the blocking getter. The home page only peeks and warms in the background.
 - Earnings dates, 1 hour memory TTL, 10 second timeout.
 - News, 30 minute memory TTL, 10 second timeout.
@@ -42,7 +49,7 @@ Conditions for the table: FastAPI `TestClient`, copy of the seed, passcode off. 
 | `GET /healthz` | 16 ms first, then 1.6–1.9 ms | 15 B | No database. |
 | `GET /` | 91 ms, then 59 ms, then 52 ms | 45,523 B | Six parses of `company_tickers.json`, 11 SQL statements. Did not wait for Yahoo. |
 | `GET /api/search?q=aa` | 16 ms, then 4.6 ms | 584 B | Second call used the process cache and made no EDGAR read. |
-| `GET /company/NVDA` | 270 ms, then 167 ms | 85,942 B | Warm, no crawl. NVDA has no blank disclosure fields. About 14 CIK lookups, each re-reading the tickers file. |
+| `GET /company/NVDA` | 270 ms, then 167 ms | 85,942 B | Warm, no crawl. NVDA has no blank disclosure fields. About 14 CIK lookups. This measurement re-read the tickers file on each one; they now share the process-wide parsed list. |
 | `GET /company/AMZN` | 114 ms | 66,229 B | Warm, no crawl. AMZN disclosures are filled. |
 | `GET /company/NVDA/detail` | 80 ms | 131,840 B | Warm. |
 | `GET /company/NVDA/compare` | 37 ms | 45,456 B | Warm. |
@@ -95,17 +102,17 @@ Headless Chrome did not finish a load-event timing, so there is no measured "tim
 
 The Tailwind URL is the in-browser compiler, not a prebuilt stylesheet. That compile cost was not measured. The service worker caches same-origin `/static` and navigations. It does not cache these CDN responses. The app itself does not gzip the 791 KB calendar document or the company HTML.
 
-Parsing `company_tickers.json` (792,983 bytes, 10,358 entries) took a median of 4.6 ms. A warm overview does that about 14 times because `cik_for_ticker` reads the file on every call. Search already keeps a parsed list for the life of the process.
+Parsing `company_tickers.json` (792,983 bytes, 10,358 entries) took a median of 4.6 ms. A warm overview did that about 14 times because `cik_for_ticker` read the file on every call. Search already kept a parsed list for the life of the process; `cik_for_ticker` now uses that list (slice 3).
 
 ## Fixes, one slice each
 
-Each slice is independent. Slice 1 is in the code. The others were not applied in the measurement pass.
+Each slice is independent. Slices 1, 2, and 3, and the env-var half of slice 10, are in the code. The rest of this list is still open. The numbers above were measured before those slices.
 
 1. **Remember a disclosure crawl that stored nothing.** Done. The stamp is `disclosure_checked_at` on the quarter, added by `ensure_schema()` and by Alembic `b6e2c84a1f09` (the revision adds the column only when it is missing). The skip window is `DISCLOSURE_EMPTY_CHECK_TTL`, 6 hours. Refresh still recrawls. Risk, unchanged: an extractor improvement stays invisible until the stamp expires or Refresh is used.
 
-2. **Do not download companyfacts when submissions shows nothing new.** `refresh_financials_if_stale` already decides whether a re-pull is needed. `_update_pending_filing_note` still fetches companyfacts on the "no refresh" path. That was a 4.3 MB file and 222 ms for AAPL, before the exhibit crawl. Skip it when the latest 10-Q/10-K is not newer than the stored marker and there is no in-window gap. Risk: the "filed but not ingested yet" sentence can lag until the next real refresh. The refresh path already downloads companyfacts when the marker is behind, which is when that sentence matters. Low risk if the skip uses that same condition.
+2. **Do not download companyfacts when submissions shows nothing new.** Applied. `refresh_financials_if_stale` already decides whether a re-pull is needed. `_update_pending_filing_note` used to fetch companyfacts on the "no refresh" path (a 4.3 MB file and 222 ms for AAPL, before the exhibit crawl). It now reads companyfacts only when submissions shows a 10-Q/10-K newer than the stored marker or an in-window gap. Risk, accepted: the "filed but not in the feed yet" sentence can lag until the next real refresh. The refresh path still downloads companyfacts when the marker is behind, which is when that sentence matters, and `POST /company/{ticker}/refresh` still downloads it with `fresh=True` even when the marker is current.
 
-3. **Resolve tickers from the search cache.** `get_search_entries` already parses `company_tickers.json` once per process. `cik_for_ticker` parses it again on every call, about 14 times and ~70 ms on one overview. Risk: low. A ticker that appears at the SEC after the process started would miss until restart, which is already true for search.
+3. **Resolve tickers from the search cache.** Applied. `get_search_entries` parses `company_tickers.json` once per process, and `cik_for_ticker` uses that list. An overview used to parse it again on every call, about 14 times and ~70 ms. Risk, accepted: a ticker that appears at the SEC after the process started misses until restart, which was already true for search.
 
 4. **Take the exhibit crawl off the overview request.** The overview reaches it through `get_ai_analysis` → `get_detail`. The detail HTMX endpoint calls `get_detail` too, and the tearsheet calls it twice. With slices 1 and 2, a repeat AAPL view should fall toward the warm NVDA range (about 110–170 ms here) instead of 300 ms of re-parsing plus a multi-second cold crawl. Risk: the first paint can omit narrative until a later request. Medium, and smaller if slice 1 stops the empty retries first.
 
@@ -119,7 +126,7 @@ Each slice is independent. Slice 1 is in the code. The others were not applied i
 
 9. **Let company pages peek at the quote cache the way home does.** `refresh_company_quote` blocks on Yahoo when the 5-minute entry is missing. Samples here were 60 ms when Yahoo was already warm in-process, and 194–534 ms for colder `.info` reads. Persist the quote after a background fetch; keep showing the stored price until then. Risk: low. The stored price is already the fallback, and the cache is already 5 minutes old at the boundary.
 
-10. **Put the EDGAR disk cache on the volume.** `EDGAR_CACHE_DIR` defaults to `.edgar_cache` under `/app`, which a new container does not keep. Point it at `/data` in the entrypoint. Risk: low. The 6 hour TTL still refetches, and this does not stop slices 1 or 2 from mattering. It does stop a redeploy from repeating the 4 second AAPL crawl while the files are still fresh. One cold company cached about 6.9 MB here.
+10. **Put the EDGAR disk cache on the volume.** Not applied. The directory is configurable: `EDGAR_CACHE_DIR`, or `TICKERLENS_EDGAR_CACHE_DIR` as an alias (`EDGAR_CACHE_DIR` wins when both are set). Unset, it stays `.edgar_cache`, including under `/app` in the image, which a new container does not keep. The entrypoint was not changed and does not point the cache at `/data`. Setting the variable on the host would keep the files across a redeploy. Risk of doing that later: low. The 6 hour TTL still refetches, and this does not stop slice 1 from mattering. One cold company cached about 6.9 MB here.
 
 Raising the uvicorn worker count is not one of these slices. Each process would keep its own memory caches and would run its own cold EDGAR check and its own Yahoo warmer against the same SQLite file.
 

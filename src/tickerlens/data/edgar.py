@@ -163,18 +163,30 @@ class EdgarClient:
         return self.fetch_json(SEC_TICKERS_URL)
 
     def cik_for_ticker(self, ticker: str) -> str:
+        """Resolve ``ticker`` to a zero-padded CIK.
+
+        Uses the parsed SEC company list ``get_search_entries`` already
+        keeps for ``/api/search``: one parse of ``company_tickers.json`` per
+        process. Calling ``company_tickers()`` here used to re-read that
+        file on every lookup. A ticker the SEC adds after this process
+        started stays unresolved until restart, which is already how search
+        behaves.
+        """
+        # Lazy import: services.search imports normalize_cik from this module.
+        from tickerlens.services.search import get_search_entries
+
         ticker_upper = ticker.upper()
-        tickers = self.company_tickers()
-        for item in tickers.values():
-            if item["ticker"].upper() == ticker_upper:
-                return normalize_cik(item["cik_str"])
+        entries = get_search_entries(self)
+        for entry in entries:
+            if entry["ticker"] == ticker_upper:
+                return entry["cik"]
         # Berkshire-style: everyone types BRK.B / BRK/A, SEC lists BRK-B /
         # BRK-A (hyphen). Fall back to the hyphenated form before giving up.
         normalized = ticker_upper.replace(".", "-").replace("/", "-")
         if normalized != ticker_upper:
-            for item in tickers.values():
-                if item["ticker"].upper() == normalized:
-                    return normalize_cik(item["cik_str"])
+            for entry in entries:
+                if entry["ticker"] == normalized:
+                    return entry["cik"]
         raise KeyError(f"Ticker not found in SEC company_tickers.json: {ticker}")
 
     def submissions(self, cik: str | int, *, fresh: bool = False) -> dict[str, Any]:

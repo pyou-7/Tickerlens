@@ -51,7 +51,7 @@ Values belong in the host environment or in a gitignored `.env`. Do not commit t
 | `TICKERLENS_PASSCODE` | No. | Non-empty turns the gate on. Unset or empty leaves the site open and logs a warning. |
 | `DATABASE_URL` | No. | Default `sqlite:///tickerlens.db`. When `/data` exists, the entrypoint replaces it with `sqlite:////data/tickerlens.db`. |
 | `PORT` | No. | Read only by `entrypoint.sh`. Default `8123`. |
-| `EDGAR_CACHE_DIR` | No. | Default `.edgar_cache`. Raw SEC JSON cache. Not read by the entrypoint. |
+| `EDGAR_CACHE_DIR` | No. | Default `.edgar_cache`. Raw SEC JSON cache. Not read by the entrypoint. `TICKERLENS_EDGAR_CACHE_DIR` is an alias; if both are set, `EDGAR_CACHE_DIR` wins. |
 
 `TICKERLENS_PASSCODE` is the shared gate secret. This runbook does not record a value, and the repo does not contain one.
 

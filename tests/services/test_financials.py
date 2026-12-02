@@ -2514,6 +2514,109 @@ def test_refresh_skips_pull_when_filing_already_processed(
     svc.fetch_and_persist.assert_not_called()
 
 
+def _submissions_with_quarter(
+    filing_date: str, report_date: str, *, form: str = "10-Q"
+) -> dict:
+    return {
+        "name": "Apple Inc.",
+        "tickers": ["AAPL"],
+        "fiscalYearEnd": "0928",
+        "sic": "3674",
+        "filings": {"recent": {
+            "form": [form],
+            "filingDate": [filing_date],
+            "reportDate": [report_date],
+        }},
+    }
+
+
+def test_filings_check_skips_companyfacts_when_nothing_newer(
+    session: Session, _fresh_filings_state
+) -> None:
+    """Overview check: submissions is current, so companyfacts stays unread.
+
+    The stored note is cleared from submissions alone. A stale "not in the
+    feed yet" sentence does not require the companyfacts file to dismiss
+    when no filing is newer than the marker and no in-window gap remains.
+    """
+    cik = "0000320193"
+    company = _company(cik=cik)
+    company.xbrl_filings_processed = "2026-07-31"
+    company.pending_filing_note = "Q3 FY2026 results aren't in EDGAR's data feed yet"
+    session.add(company)
+    session.add(_row(cik=cik, period_end=dt.date(2026, 6, 27), fiscal_year=2026,
+                     fiscal_period="Q3", revenue=94_930.0))
+    session.commit()
+
+    mock_edgar = MagicMock()
+    mock_edgar.cik_for_ticker.return_value = cik
+    mock_edgar.submissions.return_value = _submissions_with_quarter(
+        "2026-07-31", "2026-06-27"
+    )
+    mock_edgar.companyfacts.side_effect = AssertionError("companyfacts must not be downloaded")
+    svc = FinancialsService(edgar_client=mock_edgar, session=session)
+
+    assert svc.refresh_financials_if_stale("AAPL") is False
+    mock_edgar.submissions.assert_called_once_with(cik)
+    mock_edgar.companyfacts.assert_not_called()
+    assert session.get(Company, cik).pending_filing_note is None
+
+
+def test_filings_check_downloads_companyfacts_when_marker_is_behind(
+    session: Session, _fresh_filings_state
+) -> None:
+    """A 10-Q newer than the stored marker still pulls live companyfacts."""
+    cik = "0000320193"
+    company = _company(cik=cik)
+    company.xbrl_filings_processed = "2026-05-01"
+    company.description = "Already described"
+    company.last_price = 100.0
+    session.add(company)
+    session.add(_row(cik=cik, period_end=dt.date(2026, 3, 28), fiscal_year=2026,
+                     fiscal_period="Q2", revenue=95_000.0))
+    session.commit()
+
+    mock_edgar = MagicMock()
+    mock_edgar.cik_for_ticker.return_value = cik
+    mock_edgar.submissions.return_value = _submissions_with_quarter(
+        "2026-07-31", "2026-06-27"
+    )
+    mock_edgar.companyfacts.return_value = _MINIMAL_COMPANYFACTS
+    svc = FinancialsService(edgar_client=mock_edgar, session=session)
+
+    assert svc.refresh_financials_if_stale("AAPL") is True
+    mock_edgar.companyfacts.assert_any_call(cik, fresh=True)
+
+
+def test_forced_pull_downloads_companyfacts_when_marker_is_current(
+    session: Session, _fresh_filings_state
+) -> None:
+    """POST /company/{ticker}/refresh goes through fetch_and_persist.
+
+    That pull requests companyfacts with fresh=True even when the stored
+    marker already matches the latest 10-Q.
+    """
+    cik = "0000320193"
+    company = _company(cik=cik)
+    company.xbrl_filings_processed = "2026-07-31"
+    session.add(company)
+    session.add(_row(cik=cik, period_end=dt.date(2026, 6, 27), fiscal_year=2026,
+                     fiscal_period="Q3", revenue=94_930.0))
+    session.commit()
+
+    mock_edgar = MagicMock()
+    mock_edgar.cik_for_ticker.return_value = cik
+    mock_edgar.submissions.return_value = _submissions_with_quarter(
+        "2026-07-31", "2026-06-27"
+    )
+    mock_edgar.companyfacts.return_value = _MINIMAL_COMPANYFACTS
+    svc = FinancialsService(edgar_client=mock_edgar, session=session)
+
+    svc.fetch_and_persist("AAPL", periods=8, session=session, enrich=False)
+
+    mock_edgar.companyfacts.assert_any_call(cik, fresh=True)
+
+
 def test_refresh_runs_when_filing_newer_than_processed_marker(
     session: Session, _fresh_filings_state
 ) -> None:
