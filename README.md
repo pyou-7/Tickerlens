@@ -46,7 +46,7 @@ uv run pytest
 
 `EDGAR_USER_AGENT` is required. The process reads `.env` through pydantic-settings. Uvicorn's default port is 8000.
 
-The repo ships a seeded SQLite file, `tickerlens.db` (force-tracked; the name is also in `.gitignore`). Checked 2026-12-02: 314 companies, 2,856 quarterly rows, Alembic version stamped `04ce7a6b3d14` (head). Later model columns that never received a revision are already in the file. `uv run alembic upgrade head` against this file is a no-op. Startup still calls `create_tables()` and `ensure_schema()`, which adds any missing nullable columns.
+The repo ships a seeded SQLite file, `tickerlens.db` (force-tracked; the name is also in `.gitignore`). Checked 2026-12-02: 314 companies, 2,856 quarterly rows, Alembic version stamped `b6e2c84a1f09` (head). Later model columns that never received a revision are already in the file. `uv run alembic upgrade head` against this file is a no-op. Startup still calls `create_tables()` and `ensure_schema()`, which adds any missing nullable columns.
 
 On a brand-new empty file:
 
@@ -168,7 +168,7 @@ src/tickerlens/
   templates/           Jinja2 pages and partials/
   static/              manifest.json, sw.js, search.js, icons
 
-alembic/versions/      Nine revisions; head is 04ce7a6b3d14
+alembic/versions/      Ten revisions; head is b6e2c84a1f09
 tests/                 Focused unit and route tests
 scripts/download_earnings.py
 Dockerfile

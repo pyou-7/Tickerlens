@@ -613,7 +613,9 @@ def refresh_company(request: Request, ticker: str) -> HTMLResponse:
     ticker = ticker.upper()
     try:
         _svc.fetch_and_persist(ticker, periods=8)
-        _svc.enrich_company(ticker)
+        # A recent "exhibit had nothing" stamp must not block a deliberate
+        # Refresh. Page views keep the stamp and skip the crawl.
+        _svc.enrich_company(ticker, force_disclosure_recrawl=True)
         overview = _svc.get_overview(ticker)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
