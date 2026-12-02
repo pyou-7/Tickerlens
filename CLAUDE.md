@@ -53,9 +53,9 @@ There is no `ai/`, `pdf/`, or `jobs/` package.
 
 ## Current implementation snapshot
 
-- The app is deployed as a Docker image (`Dockerfile`, `entrypoint.sh`) with a committed seed database (`tickerlens.db`: 303 companies, 2,559 quarterly rows when last counted on 2026-12-01).
+- The app is deployed as a Docker image (`Dockerfile`, `entrypoint.sh`) with a committed seed database (`tickerlens.db`: 314 companies, 2,856 quarterly rows when last counted on 2026-12-02).
 - Startup runs `create_tables()` and `ensure_schema()`.
-- Alembic head is `04ce7a6b3d14`. The seed file is stamped `8b2d4f6a1c93` and already has the later columns, so `alembic upgrade head` on that file fails. Details are in `docs/AGENT_HANDOFF.md`.
+- Alembic head is `04ce7a6b3d14`. The seed file is stamped at head. `alembic upgrade head` on it does not rewrite rows. Details are in `docs/AGENT_HANDOFF.md`.
 - Passcode gate: `src/tickerlens/auth.py`. Routes are listed in `README.md`.
 - XBRL joins use the period `end` date. Concept choice stays in `data/xbrl.py`. Inline-XBRL gap-fill stays in `data/filing_xbrl.py`.
 - `tests/` holds 2,651 test functions. Run `uv run pytest`. The 2026-12-01 docs refresh did not execute the suite.

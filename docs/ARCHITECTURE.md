@@ -110,7 +110,7 @@ Alembic revisions, in order:
 | `8b2d4f6a1c93` | watchlist tags |
 | `04ce7a6b3d14` | management guidance and transcript columns (head) |
 
-The committed seed `tickerlens.db` is stamped `8b2d4f6a1c93` and already contains the head revision's columns plus later model columns (`ffo`, `redeemable_nci`, `temporary_equity`, `xbrl_filings_processed`, `xbrl_skipped_quarters`, `pending_filing_note`, and others). `ensure_schema()` is what adds those later columns on a database that has only been migrated. Running `alembic upgrade head` on the seed fails because `management_guidance` is already there.
+The committed seed `tickerlens.db` is stamped at head (`04ce7a6b3d14`) and also contains later model columns that have no revision (`ffo`, `redeemable_nci`, `temporary_equity`, `xbrl_filings_processed`, `xbrl_skipped_quarters`, `pending_filing_note`, and others). `ensure_schema()` adds those later columns on a database that has only been migrated. `alembic upgrade head` on this seed does not rewrite rows.
 
 Upserts of quarterly rows use SQLite `INSERT ... ON CONFLICT DO UPDATE`. Company enrichment fields (description, price, market cap, risk factors, press-release text) follow a never-wipe rule in the service: a failed fetch does not blank a stored value.
 

@@ -4,9 +4,11 @@ The filings batch tests pin extractor behavior against a developer-machine
 exhibit cache and two untracked blast JSON files. Tests that do not touch
 those paths keep running. Three exhibits used by individual pins are checked
 in under ``tests/fixtures/exhibits``; those tests read only that directory
-and are not skipped. The committed ``tickerlens.db`` snapshot is also
-behind batches 291 and 299–303; the stored-row checks that describe those
-repairs are expected failures until that snapshot is updated.
+and are not skipped. The committed ``tickerlens.db`` snapshot was refreshed on 2026-12-02.
+One stored-row census still expects the uncommitted November working
+copy's exact quarter count (2,868). This replay produced 2,856, so that
+check stays an expected failure. The other batch 291 and 299–303
+stored-row checks match the refreshed file.
 """
 
 from __future__ import annotations
@@ -35,43 +37,14 @@ GUIDANCE_JSON_REASON = (
     "(local blast artifacts; not in the repo)"
 )
 STALE_DB_REASON = (
-    "committed tickerlens.db snapshot is behind batches 291 and 299-303; "
-    "these checks describe stored-row repairs that were not committed with the database"
+    "refreshed tickerlens.db has 314 companies and 2,856 quarterly rows; "
+    "this census still pins the uncommitted November 2026 working copy at 2,868"
 )
 
-# Node ids that failed against the committed snapshot and no other tests.
+# The other batch 291 and 299–303 stored-row checks pass on the refreshed seed.
 STALE_DB_NODEIDS = frozenset(
     {
-        "tests/data/test_batch299_repairs.py::test_well_ffo_subtracts_disposition_gains",
-        "tests/data/test_batch299_repairs.py::test_vrsk_fcf_uses_filed_standalone_opcf",
-        "tests/data/test_batch299_repairs.py::test_apld_residual_temporary_equity_restored",
-        "tests/data/test_batch299_repairs.py::test_dow_group_q2_2026_balance_sheets_filled",
-        "tests/data/test_batch299_repairs.py::test_db_wide_census_clean",
-        "tests/data/test_batch300_repairs.py::test_skyd_predecessor_labels_repaired",
-        "tests/data/test_batch300_repairs.py::test_crcl_seeded_labels_calendar_true",
-        "tests/data/test_batch300_repairs.py::test_cohort_seeded_eight_quarters_each",
-        "tests/data/test_batch300_repairs.py::test_db_wide_census_clean",
-        "tests/data/test_batch301_repairs.py::test_visa_class_a_eps",
-        "tests/data/test_batch301_repairs.py::test_berkshire_class_b_eps_basic_only",
-        "tests/data/test_batch301_repairs.py::test_hershey_common_eps",
-        "tests/data/test_batch301_repairs.py::test_kkr_eps",
-        "tests/data/test_batch301_repairs.py::test_constellation_class_a_eps",
-        "tests/data/test_batch301_repairs.py::test_baker_hughes_class_a_eps",
-        "tests/data/test_batch301_repairs.py::test_no_null_eps_remains_except_brk_diluted",
-        "tests/data/test_batch301_repairs.py::test_db_wide_census_clean",
-        "tests/data/test_batch302_repairs.py::test_dkng_q4_2025_eps_repaired",
-        "tests/data/test_batch302_repairs.py::test_material_eps_repairs",
-        "tests/data/test_batch302_repairs.py::test_fresh_cohort_seeded",
-        "tests/data/test_batch302_repairs.py::test_lyft_fcf_recovered_batch303",
-        "tests/data/test_batch302_repairs.py::test_db_census_gates",
-        "tests/data/test_batch303_repairs.py::test_lyft_fcf_recovered",
-        "tests/data/test_batch303_repairs.py::test_dominion_fcf_recovered",
-        "tests/data/test_batch303_repairs.py::test_verizon_fcf_recovered",
         "tests/data/test_batch303_repairs.py::test_db_census_gates",
-        "tests/data/test_freshness_batch291.py::test_refreshed_tickers_carry_q3_2026",
-        "tests/data/test_freshness_batch291.py::test_kvue_final_quarter_landed",
-        "tests/data/test_freshness_batch291.py::test_mtd_labels_unique_and_correct",
-        "tests/data/test_freshness_batch291.py::test_sec_stale_set_recovered_via_filing_fallback",
     }
 )
 

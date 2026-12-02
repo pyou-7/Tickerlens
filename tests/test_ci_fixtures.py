@@ -45,4 +45,4 @@ def test_stale_db_list_leaves_passing_snapshot_checks_alone() -> None:
         "tests/data/test_freshness_batch291.py::test_delisted_ticker_resolves_via_stored_mapping"
         not in STALE_DB_NODEIDS
     )
-    assert len(STALE_DB_NODEIDS) == 30
+    assert len(STALE_DB_NODEIDS) == 1
