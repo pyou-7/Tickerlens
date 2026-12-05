@@ -30,16 +30,16 @@
       </span>
     {%- endif -%}
   {%- else -%}
-    <span class="text-slate-400 dark:text-gray-600 text-xs font-medium">—</span>
+    <span class="text-stone-400 dark:text-stone-600 text-xs font-medium">—</span>
   {%- endif -%}
 {% endmacro %}
 
 {% macro cmp_row(label, a_val, b_val, delta, money=true) %}
-<tr class="hover:bg-slate-50 dark:hover:bg-gray-800/40 transition">
-  <td class="px-5 py-3.5 text-slate-700 dark:text-gray-300 font-medium whitespace-nowrap">{{ label }}</td>
-  <td class="px-5 py-3.5 text-slate-900 dark:text-white text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</td>
-  <td class="px-5 py-3.5 text-slate-900 dark:text-white text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</td>
-  <td class="px-5 py-3.5 text-slate-700 dark:text-gray-300 text-right font-medium tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(delta.absolute) }}{% else %}{{ fmt_eps(delta.absolute) }}{% endif %}</td>
+<tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
+  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium whitespace-nowrap">{{ label }}</td>
+  <td class="px-5 py-3.5 text-[#181817] dark:text-[#F4F3EE] text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</td>
+  <td class="px-5 py-3.5 text-[#181817] dark:text-[#F4F3EE] text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</td>
+  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 text-right font-medium tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(delta.absolute) }}{% else %}{{ fmt_eps(delta.absolute) }}{% endif %}</td>
   <td class="px-5 py-3.5 text-right whitespace-nowrap">{{ delta_pct(delta.pct) }}</td>
 </tr>
 {% endmacro %}
@@ -49,23 +49,23 @@
 <!-- Company header -->
 <div class="mb-5">
   <div class="flex items-center gap-2.5 mb-1 flex-wrap">
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ ctx.name }}</h1>
+    <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ ctx.name }}</h1>
     {% if ctx.ticker %}
-      <span class="rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs px-2 py-0.5">{{ ctx.ticker }}</span>
+      <span class="rounded-lg bg-stone-100 dark:bg-white/[0.06] border border-stone-200/80 dark:border-white/[0.1] text-[#181817] dark:text-[#F4F3EE] font-mono font-bold text-xs px-2 py-0.5">{{ ctx.ticker }}</span>
     {% endif %}
     {% if also_trades_as %}
-      <span class="text-xs text-slate-500 dark:text-gray-400 flex items-center gap-1">
+      <span class="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1">
         Also trades as
         {% for sib in also_trades_as %}
-          <a href="/company/{{ sib }}" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
+          <a href="/company/{{ sib }}" class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
         {% endfor %}
       </span>
     {% endif %}
     {% if ctx.sector %}
-      <span class="rounded-lg bg-slate-100 dark:bg-gray-800 border border-slate-200/60 dark:border-white/[0.08] px-2.5 py-0.5 text-slate-600 dark:text-gray-400 text-xs font-medium">{{ ctx.sector }}</span>
+      <span class="rounded-lg bg-stone-100 dark:bg-white/[0.08] border border-stone-200/80/60 dark:border-white/[0.08] px-2.5 py-0.5 text-stone-600 dark:text-stone-400 text-xs font-medium">{{ ctx.sector }}</span>
     {% endif %}
   </div>
-  <p class="text-slate-500 dark:text-gray-400 text-sm">Side-by-side period comparison — deltas are {{ ctx.period_a_label }} minus {{ ctx.period_b_label }}.</p>
+  <p class="text-stone-500 dark:text-stone-400 text-sm">Side-by-side period comparison — deltas are {{ ctx.period_a_label }} minus {{ ctx.period_b_label }}.</p>
 </div>
 
 <!-- Company Sub-Navigation -->
@@ -80,25 +80,25 @@
 {% endif %}
 
 <!-- Compact Compare Controls Toolbar -->
-<div class="mb-6 rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3">
+<div class="mb-6 rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 space-y-3">
   <div class="flex items-center justify-between gap-3 flex-wrap">
     <div class="flex items-center gap-2 flex-wrap">
       <!-- Mode Toggle -->
-      <div class="flex rounded-xl overflow-hidden border border-slate-200 dark:border-gray-800 bg-slate-100 dark:bg-gray-950 p-0.5 text-xs">
+      <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs">
         <a href="/company/{{ ctx.ticker }}/compare?mode=quarterly"
-           class="px-3 py-1 rounded-lg transition font-medium {{ 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' if ctx.mode == 'quarterly' else 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200' }}">Quarterly</a>
+           class="px-3 py-1 rounded-lg transition font-medium {{ 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' if ctx.mode == 'quarterly' else 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200' }}">Quarterly</a>
         <a href="/company/{{ ctx.ticker }}/compare?mode=yearly"
-           class="px-3 py-1 rounded-lg transition font-medium {{ 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' if ctx.mode == 'yearly' else 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200' }}">Yearly</a>
+           class="px-3 py-1 rounded-lg transition font-medium {{ 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' if ctx.mode == 'yearly' else 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200' }}">Yearly</a>
       </div>
 
       {% if ctx.mode == "quarterly" %}
-      <div class="flex items-center gap-1 pl-2 border-l border-slate-200 dark:border-gray-800">
+      <div class="flex items-center gap-1 pl-2 border-l border-stone-200/80 dark:border-white/[0.08]">
         <a href="/company/{{ ctx.ticker }}/compare?period_a={{ ctx.period_a_label | urlencode }}&preset=yoy"
-           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-indigo-600 border-indigo-600 text-white' if ctx.preset == 'yoy' else 'border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-slate-600 dark:text-gray-300 hover:border-indigo-400' }}">YoY</a>
+           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-[#181817] border-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:border-[#F4F3EE] dark:text-[#161615]' if ctx.preset == 'yoy' else 'border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 hover:border-stone-400' }}">YoY</a>
         <a href="/company/{{ ctx.ticker }}/compare?period_a={{ ctx.period_a_label | urlencode }}&preset=qoq"
-           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-indigo-600 border-indigo-600 text-white' if ctx.preset == 'qoq' else 'border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-slate-600 dark:text-gray-300 hover:border-indigo-400' }}">QoQ</a>
+           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-[#181817] border-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:border-[#F4F3EE] dark:text-[#161615]' if ctx.preset == 'qoq' else 'border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 hover:border-stone-400' }}">QoQ</a>
         <a href="/company/{{ ctx.ticker }}/compare?period_a={{ ctx.period_a_label | urlencode }}&preset=5y"
-           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-indigo-600 border-indigo-600 text-white' if ctx.preset == '5y' else 'border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-slate-600 dark:text-gray-300 hover:border-indigo-400' }}">5Y</a>
+           class="rounded-lg px-2.5 py-1 text-xs border font-medium transition {{ 'bg-[#181817] border-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:border-[#F4F3EE] dark:text-[#161615]' if ctx.preset == '5y' else 'border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 hover:border-stone-400' }}">5Y</a>
       </div>
       {% endif %}
     </div>
@@ -107,42 +107,42 @@
     {% if ctx.mode == "quarterly" %}
     <form method="get" action="/company/{{ ctx.ticker }}/compare" class="flex items-center gap-2 flex-wrap">
       <input type="hidden" name="mode" value="quarterly">
-      <select id="period_a" name="period_a" aria-label="Period A" class="rounded-lg bg-slate-50 dark:bg-gray-950 border border-slate-200 dark:border-gray-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-indigo-500">
+      <select id="period_a" name="period_a" aria-label="Period A" class="rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] font-medium focus:ring-1 focus:ring-stone-400">
         {% for opt in ctx.quarter_options %}
           <option value="{{ opt }}" {% if opt == ctx.period_a_label %}selected{% endif %}>{{ opt }}</option>
         {% endfor %}
       </select>
-      <span class="text-xs text-slate-400">vs</span>
-      <select id="period_b" name="period_b" aria-label="Period B" class="rounded-lg bg-slate-50 dark:bg-gray-950 border border-slate-200 dark:border-gray-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-indigo-500">
+      <span class="text-xs text-stone-400">vs</span>
+      <select id="period_b" name="period_b" aria-label="Period B" class="rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] font-medium focus:ring-1 focus:ring-stone-400">
         {% for opt in ctx.quarter_options %}
           <option value="{{ opt }}" {% if opt == ctx.period_b_label %}selected{% endif %}>{{ opt }}</option>
         {% endfor %}
       </select>
-      <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer">Compare</button>
+      <button type="submit" class="rounded-lg bg-[#181817] hover:bg-[#2E2D2B] dark:bg-[#F4F3EE] dark:hover:bg-white px-3 py-1.5 text-xs font-medium text-[#FAF9F6] dark:text-[#161615] transition cursor-pointer">Compare</button>
     </form>
     {% else %}
     <form method="get" action="/company/{{ ctx.ticker }}/compare" class="flex items-center gap-2 flex-wrap">
       <input type="hidden" name="mode" value="yearly">
-      <select id="year_a" name="year_a" aria-label="Year A" class="rounded-lg bg-slate-50 dark:bg-gray-950 border border-slate-200 dark:border-gray-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-indigo-500">
+      <select id="year_a" name="year_a" aria-label="Year A" class="rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] font-medium focus:ring-1 focus:ring-stone-400">
         {% for opt in ctx.year_options %}
           <option value="{{ opt }}" {% if "FY" ~ opt == ctx.period_a_label %}selected{% endif %}>FY{{ opt }}</option>
         {% endfor %}
       </select>
-      <span class="text-xs text-slate-400">vs</span>
-      <select id="year_b" name="year_b" aria-label="Year B" class="rounded-lg bg-slate-50 dark:bg-gray-950 border border-slate-200 dark:border-gray-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-indigo-500">
+      <span class="text-xs text-stone-400">vs</span>
+      <select id="year_b" name="year_b" aria-label="Year B" class="rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] px-2.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] font-medium focus:ring-1 focus:ring-stone-400">
         {% for opt in ctx.year_options %}
           <option value="{{ opt }}" {% if "FY" ~ opt == ctx.period_b_label %}selected{% endif %}>FY{{ opt }}</option>
         {% endfor %}
       </select>
-      <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer">Compare</button>
+      <button type="submit" class="rounded-lg bg-[#181817] hover:bg-[#2E2D2B] dark:bg-[#F4F3EE] dark:hover:bg-white px-3 py-1.5 text-xs font-medium text-[#FAF9F6] dark:text-[#161615] transition cursor-pointer">Compare</button>
     </form>
     {% endif %}
   </div>
 
   <!-- Subtle Export Strip -->
-  <div class="pt-2.5 border-t border-slate-100 dark:border-gray-800/70 flex items-center justify-end gap-2">
+  <div class="pt-2.5 border-t border-stone-100 dark:border-white/[0.08]/70 flex items-center justify-end gap-2">
     <a href="/company/{{ ctx.ticker }}/compare/download?mode={{ ctx.mode }}&period_a={{ ctx.period_a_label | urlencode }}&period_b={{ ctx.period_b_label | urlencode }}{% if ctx.preset %}&preset={{ ctx.preset }}{% endif %}{% if ctx.mode == 'yearly' %}&year_a={{ ctx.a.fiscal_year }}&year_b={{ ctx.b.fiscal_year }}{% endif %}"
-       class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-slate-200 dark:border-gray-800 text-slate-600 dark:text-gray-300 hover:border-indigo-400 hover:text-indigo-600 transition">
+       class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-stone-200/80 dark:border-white/[0.08] text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">
       ⇓ ZIP
     </a>
     <button type="button" @click="
@@ -155,26 +155,26 @@
         }
         copyToClipboard(tsv, 'Comparison table copied!');
       }
-    " class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-slate-200 dark:border-gray-800 text-slate-600 dark:text-gray-300 hover:border-indigo-400 hover:text-indigo-600 transition cursor-pointer">
+    " class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-stone-200/80 dark:border-white/[0.08] text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">
       Copy TSV
     </button>
   </div>
 </div>
 
 <!-- Comparison table -->
-<div class="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 overflow-hidden mb-8 shadow-xs">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs">
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
-        <tr class="text-left border-b border-slate-200 dark:border-gray-800 bg-slate-50/50 dark:bg-gray-950/30">
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-gray-400">Metric</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-indigo-600 dark:text-indigo-400 text-right">{{ ctx.period_a_label }}{% if ctx.mode == 'yearly' and 0 < ctx.a.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.a.quarters_count }} of 4 quarters</div>{% endif %}</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-gray-400 text-right">{{ ctx.period_b_label }}{% if ctx.mode == 'yearly' and 0 < ctx.b.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.b.quarters_count }} of 4 quarters</div>{% endif %}</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-gray-400 text-right">Δ (A − B)</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-gray-400 text-right">Δ %</th>
+        <tr class="text-left border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#161615]/60">
+          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Metric</th>
+          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-[#181817] dark:text-[#F4F3EE] text-right">{{ ctx.period_a_label }}{% if ctx.mode == 'yearly' and 0 < ctx.a.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.a.quarters_count }} of 4 quarters</div>{% endif %}</th>
+          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">{{ ctx.period_b_label }}{% if ctx.mode == 'yearly' and 0 < ctx.b.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.b.quarters_count }} of 4 quarters</div>{% endif %}</th>
+          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">Δ (A − B)</th>
+          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">Δ %</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100 dark:divide-gray-800/60">
+      <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
         {{ cmp_row("Revenue", ctx.a.kpi.revenue, ctx.b.kpi.revenue, ctx.deltas.revenue) }}
         {{ cmp_row("Net Income", ctx.a.kpi.net_income, ctx.b.kpi.net_income, ctx.deltas.net_income) }}
         {{ cmp_row("EPS (Basic)", ctx.a.kpi.eps_basic, ctx.b.kpi.eps_basic, ctx.deltas.eps_basic, money=false) }}

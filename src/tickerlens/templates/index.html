@@ -4,42 +4,34 @@
 {% block nav_search %}{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-  <!-- Clean Search Workstation -->
-  <div class="max-w-2xl mx-auto text-center pt-4 pb-2 space-y-5">
-    <div class="space-y-1.5">
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-        Stock fundamentals &amp; valuation, simplified
-      </h1>
-      <p class="text-xs sm:text-sm text-slate-500 dark:text-gray-400">
-        Search any US public company for instant signals, key metrics, and SEC filings.
-      </p>
-    </div>
+<div class="space-y-12">
+  <!-- Claude / ChatGPT-inspired Centered Command Prompt -->
+  <div class="max-w-xl mx-auto text-center pt-8 sm:pt-14 pb-2 space-y-6">
+    <h1 class="font-serif text-3xl sm:text-[42px] font-normal tracking-tight text-[#181817] dark:text-[#F4F3EE] leading-[1.15]">
+      Research any public company.
+    </h1>
 
-    <!-- Command Search Bar -->
+    <!-- Tactile Composer Search Box -->
     <form action="" method="get" id="ticker-form"
           onsubmit="var v=document.getElementById('ticker-input').value.trim();if(v)window.location='/company/'+encodeURIComponent(v.toUpperCase());return false;"
-          class="group relative flex items-center w-full rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-white/[0.12] p-1.5 shadow-sm hover:border-indigo-400 dark:hover:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/40 focus-within:border-indigo-500 transition-all">
-      <div class="pl-3 pr-2 text-slate-400 dark:text-gray-500 flex items-center shrink-0">
-        <svg class="w-4 h-4 group-focus-within:text-indigo-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
-      </div>
+          class="group relative flex items-center w-full rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/90 dark:border-white/[0.12] px-3 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none focus-within:border-stone-400 dark:focus-within:border-white/30 transition-all">
       <input data-search-combobox id="ticker-input" type="text"
-             placeholder="Search ticker or company (e.g. NVDA, AAPL, MSFT)…"
+             placeholder="Enter ticker or company name (e.g. NVDA, Apple)…"
              aria-label="Search ticker or company"
-             class="w-full bg-transparent border-0 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 text-sm focus:outline-none py-2 px-1 font-medium"
+             class="w-full bg-transparent border-0 text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 dark:placeholder-stone-500 text-sm sm:text-[15px] focus:outline-none py-1.5 px-2"
              autofocus />
-      <div class="flex items-center gap-2 pr-1 shrink-0">
-        <kbd class="hidden sm:inline-flex items-center rounded-md border border-slate-200 dark:border-gray-800 bg-slate-50 dark:bg-gray-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">⌘K</kbd>
-        <button type="submit"
-                class="rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-4 py-1.5 text-xs font-semibold transition cursor-pointer">
-          Go →
+      <div class="flex items-center gap-2 shrink-0">
+        <kbd class="hidden sm:inline-block text-[11px] font-mono text-stone-400 dark:text-stone-500 pr-1">⌘K</kbd>
+        <button type="submit" aria-label="Search"
+                class="w-8 h-8 rounded-xl bg-[#181817] hover:bg-[#2E2D2B] dark:bg-[#F4F3EE] dark:hover:bg-white text-[#FAF9F6] dark:text-[#161615] flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
         </button>
       </div>
     </form>
 
-    <!-- Calm Quick-Jump Chips -->
+    <!-- Quiet Quick-Jump Chips -->
     {% set stocks = popular_stocks[:8] if popular_stocks is defined and popular_stocks else [
       {"ticker": "NVDA", "change_pct": none},
       {"ticker": "AAPL", "change_pct": none},
@@ -53,10 +45,10 @@
     <div class="flex items-center justify-center flex-wrap gap-1.5">
       {% for s in stocks %}
       <a href="/company/{{ s.ticker }}"
-         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400 dark:hover:border-indigo-500/60 text-xs transition group">
-        <span class="font-mono font-bold text-slate-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{{ s.ticker }}</span>
+         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-stone-200/60 dark:hover:bg-white/[0.08] border border-stone-200/80 dark:border-white/[0.08] text-xs transition">
+        <span class="font-mono font-medium text-[#181817] dark:text-[#F4F3EE]">{{ s.ticker }}</span>
         {% if s.change_pct is not none %}
-          <span class="text-[11px] font-mono tabular-nums font-medium {{ 'text-emerald-600 dark:text-emerald-400' if s.change_pct >= 0 else 'text-rose-600 dark:text-rose-400' }}">
+          <span class="text-[11px] font-mono tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if s.change_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
             {{ "%+.1f"|format(s.change_pct) }}%
           </span>
         {% endif %}
@@ -65,33 +57,35 @@
     </div>
   </div>
 
-  <!-- Watchlist & Market Leaders -->
-  {% include "partials/watchlist.html" %}
+  <!-- Watchlist / Market Leaders -->
+  <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.07]">
+    {% include "partials/watchlist.html" %}
+  </div>
 
-  <!-- Compact Upcoming Earnings Strip -->
+  <!-- Quiet Upcoming Earnings Strip -->
   {% if upcoming_earnings %}
-  <div class="pt-2">
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Upcoming Earnings</h2>
-      <a href="/calendar" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Full Calendar →</a>
+  <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.07]">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Upcoming earnings</h2>
+      <a href="/calendar" class="text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">View calendar →</a>
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {% for ev in upcoming_earnings %}
       <a href="/company/{{ ev.ticker }}"
-         class="p-3.5 rounded-xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400 dark:hover:border-indigo-500/60 transition group flex flex-col justify-between gap-2">
+         class="p-3.5 rounded-xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] hover:border-stone-400 dark:hover:border-white/25 transition flex flex-col justify-between gap-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="font-mono font-bold text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{{ ev.ticker }}</span>
+          <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE]">{{ ev.ticker }}</span>
           {% if ev.days_until is not none %}
             {% if ev.days_until == 0 %}
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">Today!</span>
+              <span class="text-[11px] font-medium text-rose-700 dark:text-rose-400">Today!</span>
             {% elif ev.days_until <= 7 %}
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">In {{ ev.days_until }}d</span>
+              <span class="text-[11px] font-medium text-amber-700 dark:text-amber-400">In {{ ev.days_until }}d</span>
             {% else %}
-              <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400">In {{ ev.days_until }}d</span>
+              <span class="text-[11px] text-stone-400 dark:text-stone-500">In {{ ev.days_until }}d</span>
             {% endif %}
           {% endif %}
         </div>
-        <div class="flex items-baseline justify-between text-[11px] text-slate-500 dark:text-gray-400 font-mono tabular-nums">
+        <div class="flex items-baseline justify-between text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums">
           <span>{{ ev.earnings_date or "TBD" }}</span>
           {% if ev.eps_estimate_avg is not none %}
           <span>EPS ${{ "%.2f"|format(ev.eps_estimate_avg) }}</span>

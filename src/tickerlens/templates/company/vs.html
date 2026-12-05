@@ -30,19 +30,19 @@
       </span>
     {%- endif -%}
   {%- else -%}
-    <span class="text-slate-400 dark:text-gray-600 text-xs font-medium">—</span>
+    <span class="text-stone-400 dark:text-stone-600 text-xs font-medium">—</span>
   {%- endif -%}
 {% endmacro %}
 
 {% macro vs_row(label, a_val, b_val, a_pct=none, b_pct=none, money=true) %}
-<tr class="hover:bg-slate-50 dark:hover:bg-gray-800/40 transition">
-  <td class="px-5 py-3.5 text-slate-700 dark:text-gray-300 font-medium whitespace-nowrap">{{ label }}</td>
+<tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
+  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium whitespace-nowrap">{{ label }}</td>
   <td class="px-5 py-3.5 text-right whitespace-nowrap">
-    <span class="text-slate-900 dark:text-white font-semibold tabular-nums">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</span>
+    <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold tabular-nums">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</span>
     {% if a_pct is not none %}<div class="mt-1">{{ delta_pct(a_pct) }}</div>{% endif %}
   </td>
   <td class="px-5 py-3.5 text-right whitespace-nowrap">
-    <span class="text-slate-900 dark:text-white font-semibold tabular-nums">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</span>
+    <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold tabular-nums">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</span>
     {% if b_pct is not none %}<div class="mt-1">{{ delta_pct(b_pct) }}</div>{% endif %}
   </td>
 </tr>
@@ -52,7 +52,7 @@
   {%- if signal in ["Strong Buy", "Buy"] -%}{% set sc = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800" %}
   {%- elif signal == "Hold" -%}{% set sc = "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800" %}
   {%- elif signal in ["Sell", "Strong Sell"] -%}{% set sc = "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800" %}
-  {%- else -%}{% set sc = "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-400 border-slate-200 dark:border-gray-700" %}
+  {%- else -%}{% set sc = "bg-stone-100 dark:bg-white/[0.08] text-stone-600 dark:text-stone-400 border-stone-200/80 dark:border-white/[0.1]" %}
   {%- endif -%}
   <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ sc }}">{{ signal }}</span>
 {%- endmacro %}
@@ -60,38 +60,38 @@
 {% block content %}
 
 <!-- Breadcrumb -->
-<nav class="mb-6 text-xs text-slate-500 dark:text-gray-400 flex items-center gap-2 flex-wrap" aria-label="Breadcrumb">
-  <a href="/" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Home</a>
-  <span class="text-slate-300 dark:text-gray-700">/</span>
-  <a href="/company/{{ vs.a.ticker }}" class="font-mono font-medium hover:text-indigo-600 dark:hover:text-indigo-400 transition">{{ vs.a.ticker }}</a>
-  <span class="text-slate-300 dark:text-gray-700">vs</span>
-  <a href="/company/{{ vs.b.ticker }}" class="font-mono font-medium hover:text-indigo-600 dark:hover:text-indigo-400 transition">{{ vs.b.ticker }}</a>
-  <span class="text-slate-300 dark:text-gray-700">/</span>
-  <span class="text-slate-900 dark:text-gray-200 font-semibold">Head-to-Head</span>
+<nav class="mb-6 text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2 flex-wrap" aria-label="Breadcrumb">
+  <a href="/" class="hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">Home</a>
+  <span class="text-stone-300 dark:text-gray-700">/</span>
+  <a href="/company/{{ vs.a.ticker }}" class="font-mono font-medium hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">{{ vs.a.ticker }}</a>
+  <span class="text-stone-300 dark:text-gray-700">vs</span>
+  <a href="/company/{{ vs.b.ticker }}" class="font-mono font-medium hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">{{ vs.b.ticker }}</a>
+  <span class="text-stone-300 dark:text-gray-700">/</span>
+  <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold">Head-to-Head</span>
 </nav>
 
 <!-- Header with Inline Ticker Switcher -->
-<div class="mb-6 pb-5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="mb-6 pb-5 border-b border-stone-200/70 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
   <div>
     <div class="flex items-center gap-2.5 mb-1 flex-wrap">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight">{{ vs.a.ticker }}</h1>
-      <span class="text-slate-400 dark:text-gray-600 text-xl font-light">vs</span>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight">{{ vs.b.ticker }}</h1>
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.a.ticker }}</h1>
+      <span class="text-stone-400 dark:text-stone-600 text-xl font-light">vs</span>
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.b.ticker }}</h1>
     </div>
-    <p class="text-slate-500 dark:text-gray-400 text-xs sm:text-sm">{{ vs.a.name }} · {{ vs.b.name }} — latest reported quarter side by side.</p>
+    <p class="text-stone-500 dark:text-stone-400 text-xs sm:text-sm">{{ vs.a.name }} · {{ vs.b.name }} — latest reported quarter side by side.</p>
   </div>
 
   <div class="flex items-center gap-2 flex-wrap shrink-0" x-data="{ a: '{{ vs.a.ticker }}', b: '{{ vs.b.ticker }}' }">
     <form @submit.prevent="if (a.trim() && b.trim()) location = '/company/' + a.trim().toUpperCase() + '/vs/' + b.trim().toUpperCase()"
           class="flex items-center gap-1.5">
       <input type="text" x-model="a" maxlength="10" aria-label="First ticker"
-             class="w-20 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-2.5 py-1.5 font-mono uppercase focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold" />
+             class="w-20 rounded-lg bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-2.5 py-1.5 font-mono uppercase focus:outline-none focus:ring-1 focus:ring-stone-400 font-semibold" />
       <a href="/company/{{ vs.b.ticker }}/vs/{{ vs.a.ticker }}" title="Swap order"
-         class="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gray-900 text-xs text-slate-500 hover:text-indigo-600 transition">⇄</a>
+         class="p-1.5 rounded-lg border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#1E1E1C] text-xs text-stone-500 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">⇄</a>
       <input type="text" x-model="b" maxlength="10" aria-label="Second ticker"
-             class="w-20 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-2.5 py-1.5 font-mono uppercase focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold" />
+             class="w-20 rounded-lg bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-2.5 py-1.5 font-mono uppercase focus:outline-none focus:ring-1 focus:ring-stone-400 font-semibold" />
       <button type="submit"
-              class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition cursor-pointer">Go</button>
+              class="rounded-lg bg-[#181817] hover:bg-[#2E2D2B] dark:bg-[#F4F3EE] dark:hover:bg-white px-3 py-1.5 text-xs font-medium text-[#FAF9F6] dark:text-[#161615] transition cursor-pointer">Go</button>
     </form>
   </div>
 </div>
@@ -132,34 +132,34 @@
 
 <div class="mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
   <!-- Revenue Share Bar -->
-  <div class="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 p-5 shadow-xs space-y-2.5">
+  <div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 shadow-xs space-y-2.5">
     <div class="flex items-center justify-between text-xs font-semibold">
-      <span class="font-mono text-indigo-600 dark:text-indigo-400">{{ vs.a.ticker }}: {{ pct_a_rev }}%</span>
-      <span class="text-slate-400 dark:text-gray-500 font-semibold text-[11px] uppercase tracking-wider">Revenue Proportion</span>
-      <span class="font-mono text-purple-600 dark:text-purple-400">{{ pct_b_rev }}% :{{ vs.b.ticker }}</span>
+      <span class="font-mono text-[#181817] dark:text-[#F4F3EE]">{{ vs.a.ticker }}: {{ pct_a_rev }}%</span>
+      <span class="text-stone-400 dark:text-stone-500 font-semibold text-[11px] uppercase tracking-wider">Revenue Proportion</span>
+      <span class="font-mono text-stone-500 dark:text-stone-400">{{ pct_b_rev }}% :{{ vs.b.ticker }}</span>
     </div>
-    <div class="h-3 w-full bg-slate-100 dark:bg-gray-800 rounded-full overflow-hidden flex border border-slate-200 dark:border-gray-700 shadow-inner">
-      <div class="h-full bg-gradient-to-r from-indigo-600 to-indigo-500 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_rev }}%;"></div>
-      <div class="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_rev }}%;"></div>
+    <div class="h-3 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex border border-stone-200/80 dark:border-white/[0.1] shadow-inner">
+      <div class="h-full bg-gradient-to-r from-[#181817] to-stone-700 dark:from-[#F4F3EE] dark:to-stone-300 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_rev }}%;"></div>
+      <div class="h-full bg-gradient-to-r from-stone-400 to-stone-300 dark:from-stone-600 dark:to-stone-500 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_rev }}%;"></div>
     </div>
-    <div class="flex justify-between text-[11px] text-slate-500 dark:text-gray-400 font-mono tabular-nums">
+    <div class="flex justify-between text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums">
       <span>{{ fmt_large(vs.a.kpi.revenue) }}</span>
       <span>{{ fmt_large(vs.b.kpi.revenue) }}</span>
     </div>
   </div>
 
   <!-- Market Cap Proportion Bar -->
-  <div class="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 p-5 shadow-xs space-y-2.5">
+  <div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 shadow-xs space-y-2.5">
     <div class="flex items-center justify-between text-xs font-semibold">
-      <span class="font-mono text-indigo-600 dark:text-indigo-400">{{ vs.a.ticker }}: {{ pct_a_mc }}%</span>
-      <span class="text-slate-400 dark:text-gray-500 font-semibold text-[11px] uppercase tracking-wider">Market Cap Proportion</span>
-      <span class="font-mono text-purple-600 dark:text-purple-400">{{ pct_b_mc }}% :{{ vs.b.ticker }}</span>
+      <span class="font-mono text-[#181817] dark:text-[#F4F3EE]">{{ vs.a.ticker }}: {{ pct_a_mc }}%</span>
+      <span class="text-stone-400 dark:text-stone-500 font-semibold text-[11px] uppercase tracking-wider">Market Cap Proportion</span>
+      <span class="font-mono text-stone-500 dark:text-stone-400">{{ pct_b_mc }}% :{{ vs.b.ticker }}</span>
     </div>
-    <div class="h-3 w-full bg-slate-100 dark:bg-gray-800 rounded-full overflow-hidden flex border border-slate-200 dark:border-gray-700 shadow-inner">
-      <div class="h-full bg-gradient-to-r from-indigo-600 to-indigo-500 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_mc }}%;"></div>
-      <div class="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_mc }}%;"></div>
+    <div class="h-3 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex border border-stone-200/80 dark:border-white/[0.1] shadow-inner">
+      <div class="h-full bg-gradient-to-r from-[#181817] to-stone-700 dark:from-[#F4F3EE] dark:to-stone-300 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_mc }}%;"></div>
+      <div class="h-full bg-gradient-to-r from-stone-400 to-stone-300 dark:from-stone-600 dark:to-stone-500 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_mc }}%;"></div>
     </div>
-    <div class="flex justify-between text-[11px] text-slate-500 dark:text-gray-400 font-mono tabular-nums">
+    <div class="flex justify-between text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums">
       <span>{{ fmt_large(vs.a.market_cap) }}</span>
       <span>{{ fmt_large(vs.b.market_cap) }}</span>
     </div>
@@ -167,36 +167,36 @@
 </div>
 
 <!-- Comparison table -->
-<div class="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 overflow-hidden mb-8 shadow-xs">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs">
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-slate-200 dark:border-gray-800 bg-slate-50/50 dark:bg-gray-950/30">
-          <th class="px-5 py-3 text-left text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-gray-400">Metric</th>
+        <tr class="border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#161615]/60">
+          <th class="px-5 py-3 text-left text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Metric</th>
           <th class="px-5 py-3 text-right">
-            <a href="/company/{{ vs.a.ticker }}" class="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">{{ vs.a.ticker }}</a>
-            <div class="text-[11px] text-slate-400 dark:text-gray-500 font-medium">{{ vs.a.period_label }}</div>
+            <a href="/company/{{ vs.a.ticker }}" class="font-mono text-sm font-bold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.a.ticker }}</a>
+            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-medium">{{ vs.a.period_label }}</div>
           </th>
           <th class="px-5 py-3 text-right">
-            <a href="/company/{{ vs.b.ticker }}" class="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">{{ vs.b.ticker }}</a>
-            <div class="text-[11px] text-slate-400 dark:text-gray-500 font-medium">{{ vs.b.period_label }}</div>
+            <a href="/company/{{ vs.b.ticker }}" class="font-mono text-sm font-bold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.b.ticker }}</a>
+            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-medium">{{ vs.b.period_label }}</div>
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100 dark:divide-gray-800/60">
+      <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
         {{ vs_row("Revenue", vs.a.kpi.revenue, vs.b.kpi.revenue, vs.a.yoy.revenue, vs.b.yoy.revenue) }}
         {{ vs_row("Net income", vs.a.kpi.net_income, vs.b.kpi.net_income, vs.a.yoy.net_income, vs.b.yoy.net_income) }}
         {{ vs_row("EPS (diluted)", vs.a.kpi.eps_diluted, vs.b.kpi.eps_diluted, vs.a.yoy.eps_diluted, vs.b.yoy.eps_diluted, money=false) }}
         {{ vs_row("Free cash flow", vs.a.kpi.free_cash_flow, vs.b.kpi.free_cash_flow, vs.a.yoy.free_cash_flow, vs.b.yoy.free_cash_flow) }}
         {{ vs_row("Share price", vs.a.last_price, vs.b.last_price, money=false) }}
         {{ vs_row("Market cap", vs.a.market_cap, vs.b.market_cap) }}
-        <tr class="hover:bg-slate-50 dark:hover:bg-gray-800/40 transition">
-          <td class="px-5 py-3.5 text-slate-700 dark:text-gray-300 font-medium">Valuation signal</td>
+        <tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
+          <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium">Valuation signal</td>
           <td class="px-5 py-3.5 text-right">{{ signal_badge(vs.a.signal) }}</td>
           <td class="px-5 py-3.5 text-right">{{ signal_badge(vs.b.signal) }}</td>
         </tr>
-        <tr class="hover:bg-slate-50 dark:hover:bg-gray-800/40 transition">
-          <td class="px-5 py-3.5 text-slate-700 dark:text-gray-300 font-medium">Implied upside to target</td>
+        <tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
+          <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium">Implied upside to target</td>
           <td class="px-5 py-3.5 text-right">{{ delta_pct(vs.a.upside_pct) }}</td>
           <td class="px-5 py-3.5 text-right">{{ delta_pct(vs.b.upside_pct) }}</td>
         </tr>
@@ -206,8 +206,8 @@
 </div>
 
 {% if vs.a.period_label != vs.b.period_label %}
-<p class="text-slate-500 dark:text-gray-400 text-xs mb-2">Note: latest reported quarters differ ({{ vs.a.period_label }} vs {{ vs.b.period_label }}) — fiscal calendars don't align.</p>
+<p class="text-stone-500 dark:text-stone-400 text-xs mb-2">Note: latest reported quarters differ ({{ vs.a.period_label }} vs {{ vs.b.period_label }}) — fiscal calendars don't align.</p>
 {% endif %}
-<p class="text-slate-500 dark:text-gray-400 text-xs">▲▼ badges are year-over-year change on each company's own latest quarter.</p>
+<p class="text-stone-500 dark:text-stone-400 text-xs">▲▼ badges are year-over-year change on each company's own latest quarter.</p>
 
 {% endblock %}

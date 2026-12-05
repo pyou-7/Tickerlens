@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>{% block title %}Tickerlens — Financial Research{% endblock %}</title>
+  <title>{% block title %}Tickerlens{% endblock %}</title>
 
   <!-- PWA & Mobile Web App Capabilities -->
   <link rel="manifest" href="{{ url_for('static', path='manifest.json') }}" />
-  <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#090a0f" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tickerlens" />
@@ -31,16 +31,14 @@
     })();
   </script>
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Typography: Newsreader (editorial serif), Inter (UI sans), JetBrains Mono (tabular figures) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 
   <style>
-    /* Global tabular numbers alignment & font smoothing */
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    
-    /* Mobile safe-area variables for iPhone notch / Dynamic Island / home indicator */
+
     :root {
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
@@ -55,140 +53,94 @@
     nav.sticky {
       padding-top: var(--sat);
     }
-    
-    /* Top Progress Bar for HTMX Requests */
+
+    /* Subtle monochrome HTMX progress hairline */
     #htmx-progress {
       position: fixed;
       top: 0;
       left: 0;
-      height: 2.5px;
+      height: 2px;
       width: 0%;
-      background: linear-gradient(90deg, #6366f1, #818cf8, #a855f7);
-      transition: width 250ms ease, opacity 350ms ease;
+      background: #181817;
+      transition: width 250ms ease, opacity 300ms ease;
       z-index: 9999;
       pointer-events: none;
       opacity: 0;
+    }
+    .dark #htmx-progress {
+      background: #F4F3EE;
     }
     body.htmx-request #htmx-progress {
       width: 75%;
       opacity: 1;
     }
 
-    /* Infinite scrolling ticker marquee */
-    @keyframes ticker-marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .animate-ticker {
-      display: flex;
-      width: max-content;
-      animation: ticker-marquee 30s linear infinite;
-    }
-    .animate-ticker:hover,
-    .ticker-container:hover .animate-ticker {
-      animation-play-state: paused;
-    }
-
     /* Clean scrollbar utilities */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Search combobox highlight styling (replaces browser default harsh yellow) */
+    /* Search match highlight (restrained warm neutral) */
     mark {
-      background-color: rgba(99, 102, 241, 0.15);
-      color: #4f46e5;
+      background-color: rgba(24, 24, 23, 0.09);
+      color: inherit;
       font-weight: 600;
-      border-radius: 4px;
-      padding: 0.5px 3px;
+      border-radius: 3px;
+      padding: 0 2px;
     }
     .dark mark {
-      background-color: rgba(129, 140, 248, 0.25);
-      color: #c7d2fe;
+      background-color: rgba(244, 243, 238, 0.16);
+      color: #F4F3EE;
     }
 
-    /* Sleek custom scrollbars */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(156, 163, 175, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(156, 163, 175, 0.6);
-    }
-    .dark ::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.35);
-    }
-    .dark ::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.6);
-    }
+    /* Subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 113, 108, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(120, 113, 108, 0.5); }
 
-    /* Custom Range Slider Styling for Financial Sensitivity Simulators */
+    /* Tactile monochrome range sliders */
     input[type=range] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 6px;
-      background: #e2e8f0;
+      height: 4px;
+      background: #E7E5E0;
       border-radius: 9999px;
       outline: none;
-      transition: background 0.2s ease;
     }
     .dark input[type=range] {
-      background: #1e293b;
+      background: #2C2C29;
     }
     input[type=range]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #6366f1;
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(99, 102, 241, 0.2);
+      background: #181817;
+      border: 2px solid #FAF9F6;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
       cursor: pointer;
-      transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.12s ease;
     }
     .dark input[type=range]::-webkit-slider-thumb {
-      background: #818cf8;
-      border-color: #0f172a;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(129, 140, 248, 0.3);
+      background: #F4F3EE;
+      border-color: #161615;
     }
     input[type=range]::-webkit-slider-thumb:hover {
-      transform: scale(1.18);
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
-    }
-    input[type=range]::-webkit-slider-thumb:active {
-      transform: scale(1.25);
-      box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.35);
+      transform: scale(1.15);
     }
     input[type=range]::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #6366f1;
-      border: 2.5px solid #ffffff;
+      background: #181817;
+      border: 2px solid #FAF9F6;
       cursor: pointer;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-      transition: transform 0.15s ease;
     }
     .dark input[type=range]::-moz-range-thumb {
-      background: #818cf8;
-      border-color: #0f172a;
-    }
-    input[type=range]::-moz-range-thumb:hover {
-      transform: scale(1.18);
-    }
-
-    /* Custom Glassmorphism & Soft Glow */
-    .glass-panel {
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: #F4F3EE;
+      border-color: #161615;
     }
 
     [x-cloak] { display: none !important; }
@@ -204,258 +156,182 @@
       theme: {
         extend: {
           fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'Cambria', 'serif'],
             sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            },
-            surface: {
-              light: '#ffffff',
-              dark: '#0e1017',
-              darker: '#090a0f',
-            }
           }
         }
       }
     }
   </script>
 </head>
-<body class="h-full text-slate-900 dark:text-gray-100 font-sans antialiased bg-slate-50 dark:bg-[#090a0f] selection:bg-indigo-500/20 dark:selection:bg-indigo-500/30 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-150"
+<body class="h-full text-[#181817] dark:text-[#F4F3EE] font-sans antialiased bg-[#FAF9F6] dark:bg-[#161615] selection:bg-stone-900/10 dark:selection:bg-white/15 transition-colors duration-150"
       x-data="{
         shortcutsOpen: false,
         toasts: [],
-        addToast(msg, type='info', duration=3200) {
+        addToast(msg, type='info', duration=3000) {
           const id = Date.now() + Math.random();
           this.toasts.push({ id, msg, type });
-          setTimeout(() => {
-            this.removeToast(id);
-          }, duration);
+          setTimeout(() => { this.removeToast(id); }, duration);
         },
         removeToast(id) {
           this.toasts = this.toasts.filter(t => t.id !== id);
         }
       }"
-      @show-toast.window="addToast($event.detail.msg, $event.detail.type || 'info', $event.detail.duration || 3200)"
+      @show-toast.window="addToast($event.detail.msg, $event.detail.type || 'info', $event.detail.duration || 3000)"
       @toggle-shortcuts.window="shortcutsOpen = !shortcutsOpen"
       @keydown.window.escape="shortcutsOpen = false">
-  <!-- Top HTMX Progress Bar -->
   <div id="htmx-progress"></div>
 
-  <!-- Global Nav -->
-  <nav class="border-b border-slate-200/80 dark:border-white/[0.08] bg-white/85 dark:bg-[#090a0f]/85 backdrop-blur-xl sticky top-0 z-40 transition-colors duration-150">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14 gap-4">
-      <div class="flex items-center gap-5">
-        <a href="/" class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold tracking-tight hover:text-indigo-500 dark:hover:text-indigo-300 transition shrink-0 group">
-          <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center text-xs font-mono font-bold shadow-xs">TL</span>
-          <span class="text-slate-900 dark:text-white font-bold text-sm sm:text-base tracking-tight">Tickerlens</span>
+  <!-- Minimal Editorial Top Bar -->
+  <nav class="border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6]/90 dark:bg-[#161615]/90 backdrop-blur-md sticky top-0 z-40 transition-colors duration-150">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 flex items-center justify-between h-14 gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 shrink-0 group">
+          <span class="w-6 h-6 rounded-md bg-[#181817] dark:bg-[#F4F3EE] text-[#FAF9F6] dark:text-[#161615] flex items-center justify-center text-[11px] font-mono font-semibold tracking-tight">TL</span>
+          <span class="font-serif text-[19px] font-medium tracking-tight text-[#181817] dark:text-[#F4F3EE]">Tickerlens</span>
         </a>
         {% set nav_path = request.url.path if request is defined and request.url is defined else '' %}
         <div class="hidden sm:flex items-center gap-1">
-          <a href="/" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition {% if nav_path == '/' %}bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400{% else %}text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-gray-800{% endif %}">Home</a>
-          <a href="/calendar" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition {% if nav_path.startswith('/calendar') %}bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400{% else %}text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-gray-800{% endif %}">Calendar</a>
+          <a href="/" class="px-2.5 py-1 rounded-lg text-[13px] font-medium transition {% if nav_path == '/' %}text-[#181817] dark:text-[#F4F3EE] bg-stone-200/60 dark:bg-white/[0.08]{% else %}text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">Home</a>
+          <a href="/calendar" class="px-2.5 py-1 rounded-lg text-[13px] font-medium transition {% if nav_path.startswith('/calendar') %}text-[#181817] dark:text-[#F4F3EE] bg-stone-200/60 dark:bg-white/[0.08]{% else %}text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">Calendar</a>
         </div>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <!-- Search Combobox Container in persistent header -->
         {% block nav_search %}
-        <div class="relative w-48 sm:w-64">
-          <input data-search-combobox type="text" placeholder="Search ticker or company…"
+        <div class="relative w-44 sm:w-60">
+          <input data-search-combobox type="text" placeholder="Search ticker…"
                  aria-label="Search companies"
                  id="nav-search-input"
-                 class="w-full rounded-xl bg-slate-100 dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 pl-3 pr-9 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white dark:focus:bg-gray-950 transition" />
-          <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-950 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-gray-500">⌘K</kbd>
+                 class="w-full rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/90 dark:border-white/[0.1] pl-3.5 pr-9 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-stone-400 dark:focus:border-white/30 transition" />
+          <kbd class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-stone-400 dark:text-stone-500">⌘K</kbd>
         </div>
         {% endblock %}
 
-        <!-- Theme Switcher: Light / Dark / System -->
-        <div x-data="{
-          theme: localStorage.getItem('tickerlens_theme') || 'system',
-          setTheme(t) {
-            this.theme = t;
-            localStorage.setItem('tickerlens_theme', t);
-            const isDark = (t === 'dark') || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark) {
-              document.documentElement.classList.add('dark');
-            } else {
-              document.documentElement.classList.remove('dark');
-            }
-            window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: t, isDark: isDark } }));
-            if (window.triggerHaptic) window.triggerHaptic('light');
-          },
-          init() {
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-              if (this.theme === 'system') {
-                if (e.matches) {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-                window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: 'system', isDark: e.matches } }));
-              }
-            });
-          }
-        }" class="flex items-center bg-slate-100 dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-xl p-0.5 text-xs shadow-inner">
-          <!-- Light Mode Button -->
-          <button type="button"
-                  @click="setTheme('light')"
-                  :class="theme === 'light' ? 'bg-white dark:bg-gray-800 text-amber-500 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-gray-300'"
-                  class="p-1.5 rounded-lg transition cursor-pointer"
-                  title="Light mode">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </button>
-
-          <!-- Dark Mode Button -->
-          <button type="button"
-                  @click="setTheme('dark')"
-                  :class="theme === 'dark' ? 'bg-white dark:bg-gray-800 text-indigo-400 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-gray-300'"
-                  class="p-1.5 rounded-lg transition cursor-pointer"
-                  title="Dark mode">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-          </button>
-
-          <!-- System Default Button -->
-          <button type="button"
-                  @click="setTheme('system')"
-                  :class="theme === 'system' ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-gray-300'"
-                  class="p-1.5 rounded-lg transition cursor-pointer"
-                  title="System default">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          </button>
-        </div>
+        <!-- Quiet Single-Cycle Theme Button (Light / Dark) -->
+        <button type="button"
+                x-data="{
+                  isDark: document.documentElement.classList.contains('dark'),
+                  toggle() {
+                    this.isDark = !this.isDark;
+                    const next = this.isDark ? 'dark' : 'light';
+                    localStorage.setItem('tickerlens_theme', next);
+                    document.documentElement.classList.toggle('dark', this.isDark);
+                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: next, isDark: this.isDark } }));
+                    if (window.triggerHaptic) window.triggerHaptic('light');
+                  }
+                }"
+                @theme-changed.window="isDark = $event.detail.isDark"
+                @click="toggle()"
+                title="Toggle appearance (T)"
+                aria-label="Toggle appearance"
+                class="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-stone-200/60 dark:hover:bg-white/[0.08] transition cursor-pointer">
+          <svg x-show="isDark" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg x-show="!isDark" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
       </div>
     </div>
   </nav>
 
   <!-- Main content -->
-  <main class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-7 pb-20 sm:pb-7">
+  <main class="mx-auto max-w-5xl px-4 sm:px-6 py-8 pb-24 sm:pb-12">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Minimal Footer -->
-  <footer class="mt-16 mb-16 sm:mb-0 border-t border-slate-200/70 dark:border-white/[0.06] py-6">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400 dark:text-gray-500">
-      <div class="flex items-center gap-3 flex-wrap justify-center sm:justify-start">
-        <span class="font-semibold text-slate-600 dark:text-gray-400">Tickerlens</span>
+  <!-- Minimal Hairline Footer -->
+  <footer class="mt-12 mb-16 sm:mb-0 border-t border-stone-200/70 dark:border-white/[0.06] py-6">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-400 dark:text-stone-500">
+      <div class="flex items-center gap-2.5">
+        <span class="font-medium text-stone-600 dark:text-stone-400">Tickerlens</span>
         <span>·</span>
         <span>SEC EDGAR primary filings</span>
         <span>·</span>
-        <button type="button" @click="shortcutsOpen = true" class="hover:text-indigo-500 transition cursor-pointer">Shortcuts (?)</button>
+        <button type="button" @click="shortcutsOpen = true" class="hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">Shortcuts</button>
       </div>
       <div>Informational analysis only. Not investment advice.</div>
     </div>
   </footer>
 
-  <!-- Mobile Bottom Tab Bar (iPhone/Android PWA native feel) -->
-  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#090a0f]/95 backdrop-blur-xl print:hidden"
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6]/95 dark:bg-[#161615]/95 backdrop-blur-xl print:hidden"
        style="padding-bottom: env(safe-area-inset-bottom, 0px);" aria-label="Mobile navigation">
-    <div class="grid grid-cols-3 h-14 text-[11px] font-semibold">
+    <div class="grid grid-cols-3 h-14 text-[11px] font-medium">
       <a href="/" onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
-         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path == '/' %}text-indigo-600 dark:text-indigo-400{% else %}text-slate-500 dark:text-gray-400{% endif %}">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path == '/' %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span>Home</span>
       </a>
       <button type="button"
               onclick="if(window.triggerHaptic)window.triggerHaptic('light'); const el = document.getElementById('ticker-input') || document.getElementById('nav-search-input'); if(el){ el.focus(); el.scrollIntoView({behavior:'smooth', block:'center'}); } else { window.location.href='/'; }"
-              class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-gray-400 active:text-indigo-600 transition cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              class="flex flex-col items-center justify-center gap-0.5 text-stone-400 dark:text-stone-500 active:text-[#181817] dark:active:text-[#F4F3EE] transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <span>Search</span>
       </button>
       <a href="/calendar" onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
-         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path.startswith('/calendar') %}text-indigo-600 dark:text-indigo-400{% else %}text-slate-500 dark:text-gray-400{% endif %}">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path.startswith('/calendar') %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         <span>Calendar</span>
       </a>
     </div>
   </nav>
 
-  <!-- Interactive Toast Notification Container -->
-  <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+  <!-- Minimal Toast Notifications -->
+  <div class="fixed bottom-20 sm:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs pointer-events-none">
     <template x-for="t in toasts" :key="t.id">
-      <div class="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/95 dark:bg-gray-900/95 border border-slate-200/90 dark:border-gray-800 text-slate-800 dark:text-gray-100 shadow-xl backdrop-blur-xl text-xs font-medium transition-all duration-200 animate-in slide-in-from-bottom-2">
-        <div class="flex items-center gap-2.5">
-          <template x-if="t.type === 'success'">
-            <span class="w-5 h-5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 font-bold">✓</span>
-          </template>
-          <template x-if="t.type === 'warning'">
-            <span class="w-5 h-5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 font-bold">!</span>
-          </template>
-          <template x-if="t.type === 'info'">
-            <span class="w-5 h-5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 font-bold">ℹ</span>
-          </template>
-          <span x-text="t.msg"></span>
-        </div>
-        <button @click="removeToast(t.id)" class="text-slate-400 hover:text-slate-600 dark:hover:text-gray-200 p-0.5 transition cursor-pointer">✕</button>
+      <div class="pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#181817] dark:bg-[#F4F3EE] text-[#FAF9F6] dark:text-[#161615] shadow-lg text-xs font-medium">
+        <span x-text="t.msg"></span>
+        <button @click="removeToast(t.id)" class="opacity-60 hover:opacity-100 cursor-pointer">✕</button>
       </div>
     </template>
   </div>
 
-  <!-- Keyboard Shortcuts Help Modal -->
+  <!-- Keyboard Shortcuts Modal -->
   <div x-show="shortcutsOpen" x-cloak
-       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 dark:bg-black/60 backdrop-blur-xs"
        @click.self="shortcutsOpen = false">
-    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-gray-900 border border-slate-200/90 dark:border-gray-800 p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-gray-800">
-        <div class="flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-xl bg-indigo-600/10 dark:bg-indigo-600/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-mono font-bold">⌘</span>
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Keyboard Shortcuts</h3>
-        </div>
-        <button @click="shortcutsOpen = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-gray-300 p-1 cursor-pointer">✕</button>
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/90 dark:border-white/[0.1] p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-white/[0.06]">
+        <h3 class="text-sm font-semibold text-[#181817] dark:text-[#F4F3EE]">Keyboard shortcuts</h3>
+        <button @click="shortcutsOpen = false" class="text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] cursor-pointer">✕</button>
       </div>
       <div class="space-y-2 text-xs">
-        <div class="flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-gray-800/40">
-          <span class="text-slate-600 dark:text-gray-300">Quick Search</span>
-          <kbd class="font-mono bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded text-[11px] border border-slate-200 dark:border-gray-700 font-semibold">⌘K / Ctrl+K</kbd>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-stone-600 dark:text-stone-300">Search companies</span>
+          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">⌘K</kbd>
         </div>
-        <div class="flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-gray-800/40">
-          <span class="text-slate-600 dark:text-gray-300">Toggle Theme (Light / Dark / System)</span>
-          <kbd class="font-mono bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded text-[11px] border border-slate-200 dark:border-gray-700 font-semibold">T</kbd>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-stone-600 dark:text-stone-300">Toggle appearance</span>
+          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">T</kbd>
         </div>
-        <div class="flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-gray-800/40">
-          <span class="text-slate-600 dark:text-gray-300">Go to Home</span>
-          <kbd class="font-mono bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded text-[11px] border border-slate-200 dark:border-gray-700 font-semibold">G then H</kbd>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-stone-600 dark:text-stone-300">Go to home</span>
+          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">G H</kbd>
         </div>
-        <div class="flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-gray-800/40">
-          <span class="text-slate-600 dark:text-gray-300">Show Shortcuts Help</span>
-          <kbd class="font-mono bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded text-[11px] border border-slate-200 dark:border-gray-700 font-semibold">?</kbd>
+        <div class="flex items-center justify-between py-1">
+          <span class="text-stone-600 dark:text-stone-300">Show shortcuts</span>
+          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">?</kbd>
         </div>
-        <div class="flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-gray-800/40">
-          <span class="text-slate-600 dark:text-gray-300">Close Dialog / Unfocus</span>
-          <kbd class="font-mono bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded text-[11px] border border-slate-200 dark:border-gray-700 font-semibold">Esc</kbd>
-        </div>
-      </div>
-      <div class="pt-3 border-t border-slate-100 dark:border-gray-800 text-[11px] text-slate-400 dark:text-gray-500 text-center">
-        Press <kbd class="font-mono font-semibold text-slate-600 dark:text-gray-300">Esc</kbd> to dismiss
       </div>
     </div>
   </div>
 
   <script src="{{ url_for('static', path='js/search.js') }}"></script>
   <script>
-    // Global toast helper
-    window.showToast = function(msg, type = 'info', duration = 3200) {
+    window.showToast = function(msg, type = 'info', duration = 3000) {
       window.dispatchEvent(new CustomEvent('show-toast', { detail: { msg, type, duration } }));
     };
 
-    // Global copy to clipboard helper
-    window.copyToClipboard = function(text, label = 'Copied to clipboard!') {
+    window.copyToClipboard = function(text, label = 'Copied') {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
           window.showToast(label, 'success');
         }).catch(() => {
-          window.showToast('Could not copy to clipboard', 'warning');
+          window.showToast('Could not copy', 'warning');
         });
       }
     };
@@ -463,70 +339,45 @@
     let lastKey = null;
     let lastKeyTime = 0;
     document.addEventListener('keydown', (e) => {
-      // ⌘K or Ctrl+K search focus
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        const hero = document.getElementById('ticker-input');
-        const nav = document.getElementById('nav-search-input');
-        const target = hero || nav;
-        if (target) {
-          target.focus();
-          target.select();
-        }
+        const target = document.getElementById('ticker-input') || document.getElementById('nav-search-input');
+        if (target) { target.focus(); target.select(); }
         return;
       }
-
-      // Ignore shortcuts if user is typing in form inputs
       const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
       if (['input', 'textarea', 'select'].includes(activeTag) || (document.activeElement && document.activeElement.isContentEditable)) {
         return;
       }
-
       const now = Date.now();
       if (e.key === '?' || (e.key === '/' && !e.metaKey && !e.ctrlKey)) {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent('toggle-shortcuts'));
       } else if (e.key.toLowerCase() === 't') {
         e.preventDefault();
-        const current = localStorage.getItem('tickerlens_theme') || 'system';
-        const next = current === 'system' ? 'light' : (current === 'light' ? 'dark' : 'system');
+        const isDark = !document.documentElement.classList.contains('dark');
+        const next = isDark ? 'dark' : 'light';
         localStorage.setItem('tickerlens_theme', next);
-        const isDark = (next === 'dark') || (next === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (isDark) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
+        document.documentElement.classList.toggle('dark', isDark);
         window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: next, isDark } }));
-        window.showToast(`Theme switched to ${next.toUpperCase()}`, 'info');
       } else if (e.key.toLowerCase() === 'h' && lastKey === 'g' && (now - lastKeyTime < 1000)) {
         e.preventDefault();
         window.location.href = '/';
       }
-
       lastKey = e.key.toLowerCase();
       lastKeyTime = now;
     });
 
-    // Wire body htmx-request class for progress bar
-    document.addEventListener('htmx:beforeRequest', () => {
-      document.body.classList.add('htmx-request');
-    });
-    document.addEventListener('htmx:afterOnLoad', () => {
-      document.body.classList.remove('htmx-request');
-    });
-    document.addEventListener('htmx:sendError', () => {
-      document.body.classList.remove('htmx-request');
-    });
+    document.addEventListener('htmx:beforeRequest', () => document.body.classList.add('htmx-request'));
+    document.addEventListener('htmx:afterOnLoad', () => document.body.classList.remove('htmx-request'));
+    document.addEventListener('htmx:sendError', () => document.body.classList.remove('htmx-request'));
 
-    // Register Service Worker for PWA shell and offline asset resilience
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register("{{ url_for('static', path='sw.js') }}").catch(() => {});
       });
     }
 
-    // Native mobile haptic feedback helper
     window.triggerHaptic = function(style = 'light') {
       try {
         if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics) {

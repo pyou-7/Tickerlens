@@ -22,17 +22,13 @@
   {%- if val is none or val is not number -%}—{%- else -%}${{ "%.2f"|format(val) }}{%- endif -%}
 {%- endmacro %}
 
-{% macro kpi_card(label, value, yoy_pct) %}
-<div class="rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] p-4 flex flex-col justify-between gap-2">
-  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">{{ label }}</span>
-  <div class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">{{ value }}</div>
+{% macro kpi_cell(label, value, yoy_pct) %}
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 flex flex-col justify-between gap-2">
+  <span class="text-[11px] font-medium text-stone-400 dark:text-stone-500">{{ label }}</span>
+  <div class="text-xl sm:text-2xl font-semibold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ value }}</div>
   {% if yoy_pct is not none %}
-    <div>
-      {% if yoy_pct >= 0 %}
-        <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">▲ +{{ "%.1f"|format(yoy_pct) }}% YoY</span>
-      {% else %}
-        <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400 tabular-nums">▼ {{ "%.1f"|format(yoy_pct) }}% YoY</span>
-      {% endif %}
+    <div class="text-xs font-medium tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if yoy_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+      {{ "%+.1f"|format(yoy_pct) }}% YoY
     </div>
   {% endif %}
 </div>
@@ -40,26 +36,22 @@
 
 {% block content %}
 
-<!-- Clean Company Header -->
-<div class="flex flex-col md:flex-row items-start justify-between gap-5 mb-5">
-  <div class="space-y-1.5 max-w-2xl">
-    <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ overview.name }}</h1>
+<!-- Editorial Company Header -->
+<div class="flex flex-col md:flex-row items-start justify-between gap-5 mb-6">
+  <div class="space-y-2 max-w-2xl">
+    <div class="flex items-baseline gap-3 flex-wrap">
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ overview.name }}</h1>
       {% if overview.ticker %}
-        <span class="rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs px-2 py-0.5">
-          {{ overview.ticker }}
-        </span>
+        <span class="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400">{{ overview.ticker }}</span>
       {% endif %}
       {% if overview.sector %}
-        <span class="rounded-lg bg-slate-100 dark:bg-gray-800 px-2 py-0.5 text-slate-500 dark:text-gray-400 text-xs font-medium">
-          {{ overview.sector }}
-        </span>
+        <span class="text-xs text-stone-400 dark:text-stone-500">· {{ overview.sector }}</span>
       {% endif %}
       {% if also_trades_as %}
-        <span class="text-xs text-slate-400 dark:text-gray-500">
-          Also
+        <span class="text-xs text-stone-400 dark:text-stone-500">
+          · Also
           {% for sib in also_trades_as %}
-            <a href="/company/{{ sib }}" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
+            <a href="/company/{{ sib }}" class="font-mono font-medium text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
           {% endfor %}
         </span>
       {% endif %}
@@ -67,128 +59,123 @@
 
     <div class="flex items-baseline gap-4 flex-wrap">
       {% if overview.last_price %}
-        <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">{{ fmt_price(overview.last_price) }}</span>
+        <span class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ fmt_price(overview.last_price) }}</span>
       {% endif %}
       {% if overview.market_cap %}
-        <span class="text-xs font-medium text-slate-500 dark:text-gray-400 tabular-nums">Market Cap <strong class="text-slate-800 dark:text-slate-200">{{ fmt_large(overview.market_cap) }}</strong></span>
+        <span class="text-xs text-stone-500 dark:text-stone-400 tabular-nums">Market cap <span class="font-medium text-[#181817] dark:text-[#F4F3EE]">{{ fmt_large(overview.market_cap) }}</span></span>
       {% endif %}
     </div>
 
     {% if overview.description %}
     <div x-data="{ expanded: false }" class="pt-1">
-      <p class="text-xs text-slate-500 dark:text-gray-400 leading-relaxed" :class="!expanded && 'line-clamp-2'">
+      <p class="text-[13px] text-stone-600 dark:text-stone-400 leading-relaxed" :class="!expanded && 'line-clamp-2'">
         {{ overview.description }}
       </p>
-      <button type="button" @click="expanded = !expanded" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5 cursor-pointer" x-text="expanded ? 'Show less' : 'Read more'"></button>
+      <button type="button" @click="expanded = !expanded" class="text-xs font-medium text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] mt-0.5 transition cursor-pointer" x-text="expanded ? 'Show less' : 'Read more'"></button>
     </div>
     {% endif %}
   </div>
 
-  <!-- Focused Action Controls -->
+  <!-- Quiet Monochrome Controls -->
   <div class="flex items-center gap-2 flex-wrap shrink-0">
     {% set ticker = overview.ticker %}
     {% include "partials/watch_button.html" %}
 
     <form method="post" action="/company/{{ overview.ticker }}/refresh" class="inline">
       <button type="submit" title="Refresh fundamentals & quote"
-              class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gray-900 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800 transition cursor-pointer">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        <span>Refresh</span>
+              class="rounded-full border border-stone-200/90 dark:border-white/[0.12] bg-white dark:bg-[#1E1E1C] px-3.5 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-stone-400 dark:hover:border-white/30 transition cursor-pointer">
+        Refresh
       </button>
     </form>
 
     <form @submit.prevent="if ($event.target.peer.value.trim()) location = '/company/{{ overview.ticker }}/vs/' + $event.target.peer.value.trim().toUpperCase()"
-          class="flex gap-1" x-data>
-      <input type="text" name="peer" maxlength="10" placeholder="vs ticker…" aria-label="Compare with ticker"
-             class="w-24 sm:w-28 rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-2.5 py-2 font-mono uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
-      <button type="submit"
-              class="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gray-900 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800 transition cursor-pointer">
-        ⇄
+          class="flex items-center gap-1" x-data>
+      <input type="text" name="peer" maxlength="10" placeholder="Compare vs…" aria-label="Compare with ticker"
+             class="w-28 rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/90 dark:border-white/[0.12] text-[#181817] dark:text-[#F4F3EE] text-xs px-3 py-1.5 font-mono uppercase placeholder:normal-case placeholder:font-sans placeholder-stone-400 focus:outline-none focus:border-stone-400" />
+      <button type="submit" aria-label="Compare"
+              class="w-7 h-7 rounded-full border border-stone-200/90 dark:border-white/[0.12] bg-white dark:bg-[#1E1E1C] text-xs text-stone-600 dark:text-stone-300 hover:border-stone-400 flex items-center justify-center transition cursor-pointer">
+        →
       </button>
     </form>
   </div>
 </div>
 
-<!-- Unified Company Sub-Navigation -->
+<!-- Minimal Sub-Navigation -->
 {% set current_ticker = overview.ticker %}
 {% set active_tab = 'overview' %}
 {% set cik = overview.cik %}
 {% include "partials/company_subnav.html" %}
 
 {% if overview.pending_filing_note %}
-<p class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-xl px-3.5 py-2 font-medium mb-6">{{ overview.pending_filing_note }}</p>
+<p class="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3.5 py-2 font-medium mb-6">{{ overview.pending_filing_note }}</p>
 {% endif %}
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<!-- 1. THE DECISION CARD (UNIFIED VALUATION + FUNDAMENTAL SCORE)                -->
+<!-- 1. DECISION SUMMARY (EDITORIAL MEMO CARD)                                   -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 {% if valuation or ai_analysis %}
-<div class="rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] p-5 sm:p-6 mb-7 space-y-6" x-data="{ showRationale: false }">
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-6 sm:p-7 mb-8 space-y-6" x-data="{ showRationale: false }">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
     <!-- Left: Valuation Signal & Price Target -->
     {% if valuation %}
-    <div class="{{ 'lg:col-span-6 lg:border-r lg:border-slate-100 lg:dark:border-gray-800/80 lg:pr-6' if ai_analysis else 'lg:col-span-12' }} space-y-4">
+    <div class="{{ 'lg:col-span-6 lg:border-r lg:border-stone-200/70 lg:dark:border-white/[0.07] lg:pr-7' if ai_analysis else 'lg:col-span-12' }} space-y-5">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2.5">
           {% set sig = valuation.signal %}
-          {% if sig == "Strong Buy" %}
-            {% set badge = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800" %}
-          {% elif sig == "Buy" %}
-            {% set badge = "bg-green-50 dark:bg-green-950/50 text-green-700 dark:text-green-300 border-green-300 dark:border-green-800" %}
+          {% if sig in ["Strong Buy", "Buy"] %}
+            {% set badge = "bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60" %}
           {% elif sig == "Hold" %}
-            {% set badge = "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800" %}
+            {% set badge = "bg-stone-100 dark:bg-white/[0.06] text-stone-700 dark:text-stone-300 border-stone-200/80 dark:border-white/[0.1]" %}
           {% elif sig in ["Sell", "Strong Sell"] %}
-            {% set badge = "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800" %}
+            {% set badge = "bg-rose-50/90 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/60" %}
           {% else %}
-            {% set badge = "bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 border-slate-200 dark:border-gray-700" %}
+            {% set badge = "bg-stone-100 dark:bg-white/[0.06] text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-white/[0.1]" %}
           {% endif %}
-          <span class="rounded-xl border px-3 py-1 font-extrabold text-base tracking-tight {{ badge }}">{{ sig }}</span>
-          <span class="text-xs text-slate-400 dark:text-gray-500">Confidence: <strong class="text-slate-700 dark:text-gray-300">{{ valuation.confidence | capitalize }}</strong></span>
+          <span class="rounded-full border px-3 py-1 font-semibold text-sm {{ badge }}">{{ sig }}</span>
+          <span class="text-xs text-stone-400 dark:text-stone-500">{{ valuation.confidence | capitalize }} confidence</span>
         </div>
         {% if signal_change %}
-          <span class="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 rounded-lg px-2 py-0.5 font-medium">
-            {{ signal_change.previous_signal }} → {{ signal_change.current_signal }} ({{ signal_change.previous_date }})
+          <span class="text-[11px] text-stone-500 dark:text-stone-400 font-mono">
+            {{ signal_change.previous_signal }} → {{ signal_change.current_signal }}
           </span>
         {% endif %}
       </div>
 
-      <!-- Price → Target → Upside -->
+      <!-- Current → Target → Upside -->
       <div class="flex items-baseline gap-6 flex-wrap">
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Current</div>
-          <div class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">{{ fmt_price(valuation.current_price) }}</div>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Current</div>
+          <div class="text-2xl font-semibold text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ fmt_price(valuation.current_price) }}</div>
         </div>
-        <span class="text-slate-300 dark:text-gray-700 text-lg">→</span>
+        <span class="text-stone-300 dark:text-stone-600 text-lg">→</span>
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Model Target</div>
-          <div class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">{{ fmt_price(valuation.target_price) }}</div>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Model target</div>
+          <div class="text-2xl font-semibold text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ fmt_price(valuation.target_price) }}</div>
         </div>
         {% if valuation.upside_pct is not none %}
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Implied Upside</div>
-          <div class="text-xl font-extrabold tabular-nums {{ 'text-emerald-600 dark:text-emerald-400' if valuation.upside_pct >= 0 else 'text-rose-600 dark:text-rose-400' }}">
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Implied upside</div>
+          <div class="text-2xl font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if valuation.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
             {{ "%+.1f"|format(valuation.upside_pct) }}%
           </div>
         </div>
         {% endif %}
       </div>
 
-      <!-- Clean Valuation Spectrum Bar -->
+      <!-- Restrained Minimal Valuation Track -->
       <div class="space-y-1.5 pt-1">
         <div class="relative pt-1.5 pb-0.5">
-          <div class="h-2 w-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500"></div>
+          <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.1]"></div>
           {% set upside = valuation.upside_pct or 0 %}
           {% set pointer_pos = (50 + (upside * 1.33)) %}
           {% if pointer_pos < 6 %}{% set pointer_pos = 6 %}{% elif pointer_pos > 94 %}{% set pointer_pos = 94 %}{% endif %}
-          <div class="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left: {{ "%.1f"|format(pointer_pos) }}%;">
-            <div class="w-3.5 h-3.5 rounded-full bg-white dark:bg-gray-950 border-2 border-indigo-600 dark:border-indigo-400 shadow-sm"></div>
+          <div class="absolute top-0.5 -translate-x-1/2 pointer-events-none" style="left: {{ "%.1f"|format(pointer_pos) }}%;">
+            <div class="w-3.5 h-3.5 rounded-full bg-[#181817] dark:bg-[#F4F3EE] border-2 border-white dark:border-[#1E1E1C] shadow-xs"></div>
           </div>
         </div>
-        <div class="flex items-center justify-between text-[10px] text-slate-400 dark:text-gray-500 font-medium">
+        <div class="flex items-center justify-between text-[10px] text-stone-400 dark:text-stone-500">
           <span>Overvalued</span>
-          <span>Fair Value</span>
+          <span>Fair value</span>
           <span>Undervalued</span>
         </div>
       </div>
@@ -196,80 +183,79 @@
       <!-- Collapsible Model Rationale -->
       <div>
         <button type="button" @click="showRationale = !showRationale"
-                class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
-          <span x-text="showRationale ? 'Hide model rationale' : 'Why this target?'">Why this target?</span>
+                class="text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] inline-flex items-center gap-1 transition cursor-pointer">
+          <span x-text="showRationale ? 'Hide rationale' : 'Why this target?'">Why this target?</span>
           <span class="text-[10px]" x-text="showRationale ? '▲' : '▼'">▼</span>
         </button>
-        <div x-show="showRationale" x-cloak class="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/50 border border-slate-200/70 dark:border-gray-800 text-xs text-slate-600 dark:text-gray-300 space-y-2">
+        <div x-show="showRationale" x-cloak class="mt-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/70 dark:border-white/[0.06] text-xs text-stone-600 dark:text-stone-300 space-y-2">
           <ul class="space-y-1">
             {% for point in valuation.reasoning %}
             <li class="flex items-start gap-2">
-              <span class="text-indigo-500 font-bold">•</span>
+              <span class="text-stone-400">·</span>
               <span>{{ point }}</span>
             </li>
             {% endfor %}
           </ul>
           {% if valuation.fcf_note %}
-          <p class="pt-1 border-t border-slate-200/60 dark:border-gray-700/60 text-slate-500 dark:text-gray-400">{{ valuation.fcf_note }}</p>
+          <p class="pt-1.5 border-t border-stone-200/60 dark:border-white/[0.06] text-stone-500 dark:text-stone-400">{{ valuation.fcf_note }}</p>
           {% endif %}
-          <p class="text-[11px] text-slate-400 dark:text-gray-500">Method: {{ valuation.method | upper }} · SEC EDGAR fundamentals. Not investment advice.</p>
+          <p class="text-[11px] text-stone-400 dark:text-stone-500">Method: {{ valuation.method | upper }} · SEC EDGAR primary filings. Not investment advice.</p>
         </div>
       </div>
     </div>
     {% endif %}
 
-    <!-- Right: Fundamental Score & Executive Summary -->
+    <!-- Right: Fundamental Health & Synthesis -->
     {% if ai_analysis %}
     <div class="{{ 'lg:col-span-6' if valuation else 'lg:col-span-12' }} space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Fundamental Health</span>
-          <span class="rounded-md bg-slate-100 dark:bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-gray-300">{{ ai_analysis.cap_tier }}</span>
+      <div class="flex items-baseline justify-between gap-2 flex-wrap">
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Fundamental health</span>
+          <span class="text-xs text-stone-400 dark:text-stone-500">· {{ ai_analysis.cap_tier }}</span>
         </div>
-        <div class="flex items-baseline gap-1.5">
-          <span class="font-mono font-extrabold text-xl text-slate-900 dark:text-white tabular-nums">{{ ai_analysis.composite_score }}</span>
-          <span class="text-xs text-slate-400 dark:text-gray-500 font-mono">/ 100</span>
+        <div class="flex items-baseline gap-1">
+          <span class="font-mono font-semibold text-xl text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ ai_analysis.composite_score }}</span>
+          <span class="text-xs text-stone-400 dark:text-stone-500 font-mono">/ 100</span>
         </div>
       </div>
 
-      <!-- 4 Compact Factor Scores -->
+      <!-- 4 Quiet Factor Scores -->
       <div class="grid grid-cols-4 gap-2">
-        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-gray-800/50 text-center">
-          <div class="text-[10px] font-semibold uppercase text-slate-400 dark:text-gray-500">Growth</div>
-          <div class="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5">{{ ai_analysis.growth_score }}%</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
+          <div class="text-[10px] text-stone-400 dark:text-stone-500">Growth</div>
+          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.growth_score }}%</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-gray-800/50 text-center">
-          <div class="text-[10px] font-semibold uppercase text-slate-400 dark:text-gray-500">Margins</div>
-          <div class="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5">{{ ai_analysis.profitability_score }}%</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
+          <div class="text-[10px] text-stone-400 dark:text-stone-500">Margins</div>
+          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.profitability_score }}%</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-gray-800/50 text-center">
-          <div class="text-[10px] font-semibold uppercase text-slate-400 dark:text-gray-500">Solvency</div>
-          <div class="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5">{{ ai_analysis.solvency_score }}%</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
+          <div class="text-[10px] text-stone-400 dark:text-stone-500">Solvency</div>
+          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.solvency_score }}%</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-gray-800/50 text-center">
-          <div class="text-[10px] font-semibold uppercase text-slate-400 dark:text-gray-500">Value</div>
-          <div class="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5">{{ ai_analysis.valuation_score }}%</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
+          <div class="text-[10px] text-stone-400 dark:text-stone-500">Value</div>
+          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.valuation_score }}%</div>
         </div>
       </div>
 
-      <!-- Executive Synthesis -->
-      <p class="text-xs text-slate-600 dark:text-gray-300 leading-relaxed">
+      <p class="text-[13.5px] text-stone-600 dark:text-stone-300 leading-relaxed">
         {{ ai_analysis.executive_summary }}
       </p>
     </div>
     {% endif %}
   </div>
 
-  <!-- Concise Bull vs Risks Columns -->
+  <!-- Editorial Strengths vs Risks -->
   {% if ai_analysis and (ai_analysis.theses or ai_analysis.risks) %}
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5 border-t border-slate-100 dark:border-gray-800/80">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-stone-200/70 dark:border-white/[0.07]">
     {% if ai_analysis.theses %}
     <div class="space-y-2">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Strengths &amp; Theses</div>
-      <ul class="text-xs text-slate-600 dark:text-gray-300 space-y-1.5">
+      <div class="text-xs font-medium text-emerald-800 dark:text-emerald-400">Strengths &amp; theses</div>
+      <ul class="text-[13px] text-stone-600 dark:text-stone-300 space-y-1.5">
         {% for t in ai_analysis.theses %}
         <li class="flex items-start gap-2 leading-relaxed">
-          <span class="text-emerald-500 font-bold shrink-0">+</span>
+          <span class="text-emerald-600 dark:text-emerald-400 shrink-0">+</span>
           <span>{{ t }}</span>
         </li>
         {% endfor %}
@@ -279,11 +265,11 @@
 
     {% if ai_analysis.risks %}
     <div class="space-y-2">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Key Risks</div>
-      <ul class="text-xs text-slate-600 dark:text-gray-300 space-y-1.5">
+      <div class="text-xs font-medium text-amber-800 dark:text-amber-400">Key risks</div>
+      <ul class="text-[13px] text-stone-600 dark:text-stone-300 space-y-1.5">
         {% for r in ai_analysis.risks %}
         <li class="flex items-start gap-2 leading-relaxed">
-          <span class="text-amber-500 font-bold shrink-0">!</span>
+          <span class="text-amber-600 dark:text-amber-400 shrink-0">–</span>
           <span>{{ r }}</span>
         </li>
         {% endfor %}
@@ -296,44 +282,42 @@
 {% endif %}
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<!-- 2. KEY FINANCIALS (UNIFIED 4-CARD ROW WITH LATEST QUARTER / TTM TOGGLE)     -->
+<!-- 2. KEY FINANCIALS (LATEST QUARTER / TTM TOGGLE)                             -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<div class="mb-7" x-data="{ periodTab: 'latest' }">
-  <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-    <div class="flex items-baseline gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Key Financials</h2>
-      <span x-show="periodTab === 'latest'" class="text-xs text-slate-400 dark:text-gray-500 font-mono">
-        {{ overview.latest_label }} (ended {{ overview.latest_period_end }})
+<div class="mb-8" x-data="{ periodTab: 'latest' }">
+  <div class="flex items-center justify-between gap-3 mb-3.5 flex-wrap">
+    <div class="flex items-baseline gap-2.5">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Key financials</h2>
+      <span x-show="periodTab === 'latest'" class="text-xs text-stone-500 dark:text-stone-400 font-mono">
+        {{ overview.latest_label }} · {{ overview.latest_period_end }}
       </span>
-      <span x-show="periodTab === 'ttm'" x-cloak class="text-xs text-slate-400 dark:text-gray-500 font-mono">
+      <span x-show="periodTab === 'ttm'" x-cloak class="text-xs text-stone-500 dark:text-stone-400 font-mono">
         Trailing 12 Months{% if overview.ttm_quarters < 4 %} ({{ overview.ttm_quarters }} of 4 quarters partial){% endif %}
       </span>
     </div>
 
-    <div class="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 text-xs">
+    <div class="inline-flex rounded-full p-0.5 bg-stone-200/60 dark:bg-white/[0.06] text-xs">
       <button type="button" @click="periodTab = 'latest'"
-              :class="periodTab === 'latest' ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200'"
-              class="px-3 py-1 rounded-lg transition cursor-pointer">Latest Quarter</button>
+              :class="periodTab === 'latest' ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-medium shadow-2xs' : 'text-stone-500 dark:text-stone-400'"
+              class="px-3 py-1 rounded-full transition cursor-pointer">Latest</button>
       <button type="button" @click="periodTab = 'ttm'"
-              :class="periodTab === 'ttm' ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200'"
-              class="px-3 py-1 rounded-lg transition cursor-pointer">TTM</button>
+              :class="periodTab === 'ttm' ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-medium shadow-2xs' : 'text-stone-500 dark:text-stone-400'"
+              class="px-3 py-1 rounded-full transition cursor-pointer">TTM</button>
     </div>
   </div>
 
-  <!-- Latest Quarter Grid -->
   <div x-show="periodTab === 'latest'" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-    {{ kpi_card("Revenue", fmt_large(overview.latest_kpi.revenue), overview.yoy.revenue) }}
-    {{ kpi_card("Net Income", fmt_large(overview.latest_kpi.net_income), overview.yoy.net_income) }}
-    {{ kpi_card("EPS (diluted)", fmt_eps(overview.latest_kpi.eps_diluted), overview.yoy.eps_diluted) }}
-    {{ kpi_card("Free Cash Flow", fmt_large(overview.latest_kpi.free_cash_flow), overview.yoy.free_cash_flow) }}
+    {{ kpi_cell("Revenue", fmt_large(overview.latest_kpi.revenue), overview.yoy.revenue) }}
+    {{ kpi_cell("Net Income", fmt_large(overview.latest_kpi.net_income), overview.yoy.net_income) }}
+    {{ kpi_cell("EPS (diluted)", fmt_eps(overview.latest_kpi.eps_diluted), overview.yoy.eps_diluted) }}
+    {{ kpi_cell("Free Cash Flow", fmt_large(overview.latest_kpi.free_cash_flow), overview.yoy.free_cash_flow) }}
   </div>
 
-  <!-- TTM Grid -->
   <div x-show="periodTab === 'ttm'" x-cloak class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-    {{ kpi_card("Revenue", fmt_large(overview.ttm_kpi.revenue), none) }}
-    {{ kpi_card("Net Income", fmt_large(overview.ttm_kpi.net_income), none) }}
-    {{ kpi_card("EPS (diluted)", fmt_eps(overview.ttm_kpi.eps_diluted), none) }}
-    {{ kpi_card("Free Cash Flow", fmt_large(overview.ttm_kpi.free_cash_flow), none) }}
+    {{ kpi_cell("Revenue", fmt_large(overview.ttm_kpi.revenue), none) }}
+    {{ kpi_cell("Net Income", fmt_large(overview.ttm_kpi.net_income), none) }}
+    {{ kpi_cell("EPS (diluted)", fmt_eps(overview.ttm_kpi.eps_diluted), none) }}
+    {{ kpi_cell("Free Cash Flow", fmt_large(overview.ttm_kpi.free_cash_flow), none) }}
   </div>
 </div>
 
@@ -341,7 +325,7 @@
 <!-- 3. INTERACTIVE VALUATION SENSITIVITY & DCF SUITE (COLLAPSIBLE DRAWER)       -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 {% if valuation %}
-<div class="mb-7 rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] overflow-hidden" x-data="{
+<div class="mb-8 rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden" x-data="{
   suiteOpen: false,
   activeSuiteTab: 'simulator',
   currPrice: {{ valuation.current_price or 0 }},
@@ -356,15 +340,9 @@
   mult: {{ valuation.fair_multiple or 20.0 }},
   discount: 9.0,
 
-  get shares() {
-    return (this.currPrice > 0 && this.mcap > 0) ? (this.mcap / this.currPrice) : 1;
-  },
-  get nextEps() {
-    return this.eps * (1 + this.growth / 100);
-  },
-  get nextRev() {
-    return this.rev * (1 + this.growth / 100);
-  },
+  get shares() { return (this.currPrice > 0 && this.mcap > 0) ? (this.mcap / this.currPrice) : 1; },
+  get nextEps() { return this.eps * (1 + this.growth / 100); },
+  get nextRev() { return this.rev * (1 + this.growth / 100); },
   get simTarget() {
     if (this.method === 'sales') {
       if (!this.shares || this.shares <= 0) return 0;
@@ -372,9 +350,7 @@
     }
     return this.nextEps * this.mult;
   },
-  get simPvTarget() {
-    return this.simTarget / (1 + this.discount / 100);
-  },
+  get simPvTarget() { return this.simTarget / (1 + this.discount / 100); },
   get upside() {
     if (this.currPrice <= 0) return 0;
     return ((this.simTarget - this.currPrice) / this.currPrice) * 100;
@@ -389,10 +365,9 @@
   },
   get signalClass() {
     const s = this.signal;
-    if (s === 'Strong Buy') return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
-    if (s === 'Buy') return 'bg-green-50 dark:bg-green-950/60 text-green-700 dark:text-green-300 border-green-300 dark:border-green-700';
-    if (s === 'Hold') return 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700';
-    return 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700';
+    if (s === 'Strong Buy' || s === 'Buy') return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
+    if (s === 'Hold') return 'bg-stone-100 dark:bg-white/[0.06] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-white/[0.1]';
+    return 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';
   },
   applyBear() {
     this.growth = Math.max(-15, Math.round((this.baseGrowth * 0.5) * 10) / 10);
@@ -411,85 +386,82 @@
     if (window.triggerHaptic) window.triggerHaptic('medium');
   }
 }">
-  <!-- Collapsible Drawer Header -->
   <button type="button" @click="suiteOpen = !suiteOpen" :aria-expanded="suiteOpen"
-          class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50/70 dark:hover:bg-gray-800/40 transition cursor-pointer">
+          class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-stone-50/70 dark:hover:bg-white/[0.03] transition cursor-pointer">
     <div class="flex items-center gap-3 flex-wrap">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-gray-200">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-[#181817] dark:text-[#F4F3EE]">
         Valuation Sensitivity & Intrinsic DCF Suite
       </h2>
       {% if dcf and dcf.is_applicable %}
-        <span class="text-xs font-mono text-slate-500 dark:text-gray-400">
-          DCF Fair Value: <strong class="text-indigo-600 dark:text-indigo-400">{{ fmt_price(dcf.fair_value_per_share) }}</strong>
-          <span class="{{ 'text-emerald-600 dark:text-emerald-400' if dcf.upside_pct >= 0 else 'text-rose-600 dark:text-rose-400' }}">({{ "%+.1f"|format(dcf.upside_pct) }}%)</span>
+        <span class="text-xs font-mono text-stone-500 dark:text-stone-400">
+          DCF {{ fmt_price(dcf.fair_value_per_share) }}
+          <span class="{{ 'text-emerald-700 dark:text-emerald-400' if dcf.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">({{ "%+.1f"|format(dcf.upside_pct) }}%)</span>
         </span>
       {% endif %}
     </div>
-    <div class="flex items-center gap-2 shrink-0 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-      <span x-text="suiteOpen ? 'Hide' : 'Simulate &amp; DCF'">Simulate &amp; DCF</span>
+    <div class="flex items-center gap-1.5 shrink-0 text-xs font-medium text-stone-500 dark:text-stone-400">
+      <span x-text="suiteOpen ? 'Hide' : 'Open'">Open</span>
       <svg class="w-4 h-4 transition-transform duration-200" :class="suiteOpen && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 9l-7 7-7-7"/>
       </svg>
     </div>
   </button>
 
-  <!-- Expandable Suite Body -->
-  <div x-show="suiteOpen" x-cloak class="px-5 pb-6 pt-4 border-t border-slate-100 dark:border-gray-800/80 space-y-5">
-    <!-- Segmented Tab Switcher -->
+  <div x-show="suiteOpen" x-cloak class="px-5 pb-6 pt-4 border-t border-stone-200/70 dark:border-white/[0.07] space-y-5">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <div class="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-gray-800 border border-slate-200/80 dark:border-white/[0.08] text-xs">
+      <div class="inline-flex rounded-full p-0.5 bg-stone-100 dark:bg-white/[0.06] text-xs">
         <button type="button" @click="activeSuiteTab = 'simulator'"
-                :class="activeSuiteTab === 'simulator' ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3 py-1 rounded-lg transition cursor-pointer">What-If Simulator</button>
+                :class="activeSuiteTab === 'simulator' ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-medium shadow-2xs' : 'text-stone-500 dark:text-stone-400'"
+                class="px-3 py-1 rounded-full transition cursor-pointer">What-If Simulator</button>
         <button type="button" @click="activeSuiteTab = 'dcf'"
-                :class="activeSuiteTab === 'dcf' ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3 py-1 rounded-lg transition cursor-pointer">5-Year DCF Matrix</button>
+                :class="activeSuiteTab === 'dcf' ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-medium shadow-2xs' : 'text-stone-500 dark:text-stone-400'"
+                class="px-3 py-1 rounded-full transition cursor-pointer">5-Year DCF Matrix</button>
       </div>
 
       <div x-show="activeSuiteTab === 'simulator'" class="flex items-center gap-1.5">
-        <button type="button" @click="applyBear()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-gray-800 hover:text-rose-600 text-slate-600 dark:text-gray-300 transition cursor-pointer">Bear</button>
-        <button type="button" @click="applyBase()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 transition cursor-pointer">Base</button>
-        <button type="button" @click="applyBull()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-gray-800 hover:text-emerald-600 text-slate-600 dark:text-gray-300 transition cursor-pointer">Bull</button>
+        <button type="button" @click="applyBear()" class="px-2.5 py-1 text-xs font-medium rounded-full border border-stone-200/80 dark:border-white/[0.1] text-stone-600 dark:text-stone-300 hover:border-stone-400 transition cursor-pointer">Bear</button>
+        <button type="button" @click="applyBase()" class="px-2.5 py-1 text-xs font-medium rounded-full bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] transition cursor-pointer">Base</button>
+        <button type="button" @click="applyBull()" class="px-2.5 py-1 text-xs font-medium rounded-full border border-stone-200/80 dark:border-white/[0.1] text-stone-600 dark:text-stone-300 hover:border-stone-400 transition cursor-pointer">Bull</button>
       </div>
     </div>
 
-    <!-- TAB 1: WHAT-IF SENSITIVITY SIMULATOR -->
+    <!-- TAB 1: WHAT-IF SIMULATOR -->
     <div x-show="activeSuiteTab === 'simulator'" class="space-y-5">
-      <div class="grid grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-gray-800/40">
+      <div class="grid grid-cols-3 gap-4 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#161615]">
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Target Price</div>
-          <div class="text-xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums" x-text="'$' + simTarget.toFixed(2)"></div>
-          <div class="text-[11px] text-slate-400 dark:text-gray-500">PV: <span class="font-mono" x-text="'$' + simPvTarget.toFixed(2)"></span></div>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Target price</div>
+          <div class="text-xl font-semibold text-[#181817] dark:text-[#F4F3EE] font-mono tabular-nums" x-text="'$' + simTarget.toFixed(2)"></div>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">PV: <span class="font-mono" x-text="'$' + simPvTarget.toFixed(2)"></span></div>
         </div>
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Upside</div>
-          <div class="text-xl font-extrabold font-mono tabular-nums" :class="upside >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'" x-text="(upside >= 0 ? '+' : '') + upside.toFixed(1) + '%'"></div>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Upside</div>
+          <div class="text-xl font-semibold font-mono tabular-nums" :class="upside >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'" x-text="(upside >= 0 ? '+' : '') + upside.toFixed(1) + '%'"></div>
         </div>
         <div>
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-gray-500">Signal</div>
-          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold border" :class="signalClass" x-text="signal"></span>
+          <div class="text-[11px] text-stone-400 dark:text-stone-500">Signal</div>
+          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium border" :class="signalClass" x-text="signal"></span>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="space-y-1.5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-2">
           <div class="flex justify-between text-xs">
-            <label class="font-medium text-slate-600 dark:text-gray-300">Forward 12M Growth Rate</label>
-            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums" x-text="(growth >= 0 ? '+' : '') + growth.toFixed(1) + '%'"></span>
+            <label class="text-stone-600 dark:text-stone-300">Forward 12M Growth Rate</label>
+            <span class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE] tabular-nums" x-text="(growth >= 0 ? '+' : '') + growth.toFixed(1) + '%'"></span>
           </div>
           <input type="range" min="-20" max="50" step="0.5" x-model.number="growth">
         </div>
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <div class="flex justify-between text-xs">
-            <label class="font-medium text-slate-600 dark:text-gray-300">Target Exit Multiple</label>
-            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums" x-text="mult.toFixed(1) + '×'"></span>
+            <label class="text-stone-600 dark:text-stone-300">Target Exit Multiple</label>
+            <span class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE] tabular-nums" x-text="mult.toFixed(1) + '×'"></span>
           </div>
           <input type="range" :min="method === 'sales' ? 0.5 : 5" :max="method === 'sales' ? 15 : 60" step="0.5" x-model.number="mult">
         </div>
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <div class="flex justify-between text-xs">
-            <label class="font-medium text-slate-600 dark:text-gray-300">Annual Hurdle / Discount Rate</label>
-            <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums" x-text="discount.toFixed(1) + '%'"></span>
+            <label class="text-stone-600 dark:text-stone-300">Annual Hurdle / Discount Rate</label>
+            <span class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE] tabular-nums" x-text="discount.toFixed(1) + '%'"></span>
           </div>
           <input type="range" min="5" max="15" step="0.25" x-model.number="discount">
         </div>
@@ -499,79 +471,77 @@
     <!-- TAB 2: 5-YEAR DCF SENSITIVITY MATRIX -->
     <div x-show="activeSuiteTab === 'dcf'" class="space-y-5">
       {% if dcf and dcf.is_applicable %}
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/40 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-xs">
           <div>
-            <div class="text-[10px] uppercase text-slate-400">Trailing FCF</div>
-            <div class="text-base font-bold font-mono text-slate-900 dark:text-white">{{ fmt_large(dcf.base_fcf) }}</div>
+            <div class="text-[10px] text-stone-400">Trailing FCF</div>
+            <div class="text-base font-semibold font-mono text-[#181817] dark:text-[#F4F3EE]">{{ fmt_large(dcf.base_fcf) }}</div>
           </div>
           <div>
-            <div class="text-[10px] uppercase text-slate-400">Base Growth (Y1)</div>
-            <div class="text-base font-bold font-mono text-slate-900 dark:text-white">+{{ dcf.base_growth_rate_pct }}%</div>
+            <div class="text-[10px] text-stone-400">Base Growth (Y1)</div>
+            <div class="text-base font-semibold font-mono text-[#181817] dark:text-[#F4F3EE]">+{{ dcf.base_growth_rate_pct }}%</div>
           </div>
           <div>
-            <div class="text-[10px] uppercase text-slate-400">DCF Fair Value</div>
-            <div class="text-base font-extrabold font-mono text-indigo-600 dark:text-indigo-400">{{ fmt_price(dcf.fair_value_per_share) }}</div>
+            <div class="text-[10px] text-stone-400">DCF Fair Value</div>
+            <div class="text-base font-semibold font-mono text-[#181817] dark:text-[#F4F3EE]">{{ fmt_price(dcf.fair_value_per_share) }}</div>
           </div>
           <div>
-            <div class="text-[10px] uppercase text-slate-400">DCF Upside</div>
-            <div class="text-base font-extrabold font-mono {{ 'text-emerald-600 dark:text-emerald-400' if dcf.upside_pct >= 0 else 'text-rose-600 dark:text-rose-400' }}">{{ "%+.1f"|format(dcf.upside_pct) }}%</div>
+            <div class="text-[10px] text-stone-400">DCF Upside</div>
+            <div class="text-base font-semibold font-mono {{ 'text-emerald-700 dark:text-emerald-400' if dcf.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">{{ "%+.1f"|format(dcf.upside_pct) }}%</div>
           </div>
         </div>
 
-        <!-- 5-Year Projections -->
         <div class="space-y-2">
-          <div class="text-xs font-semibold text-slate-600 dark:text-gray-300">5-Year Free Cash Flow Projections</div>
-          <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+          <div class="text-xs font-medium text-stone-500 dark:text-stone-400">5-Year Free Cash Flow Projections</div>
+          <div class="overflow-x-auto rounded-xl border border-stone-200/70 dark:border-white/[0.08]">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 dark:bg-gray-800/60 text-slate-500 dark:text-gray-400 border-b border-slate-200/80 dark:border-white/[0.08]">
+              <thead class="bg-[#FAF9F6] dark:bg-[#161615] text-stone-500 dark:text-stone-400 border-b border-stone-200/70 dark:border-white/[0.08]">
                 <tr>
-                  <th class="py-2 px-3 font-semibold">Metric</th>
+                  <th class="py-2 px-3 font-medium">Metric</th>
                   {% for p in dcf.projections %}
-                    <th class="py-2 px-3 text-right font-mono font-semibold">Y{{ p.year }}</th>
+                    <th class="py-2 px-3 text-right font-mono font-medium">Y{{ p.year }}</th>
                   {% endfor %}
-                  <th class="py-2 px-3 text-right font-semibold">Terminal</th>
+                  <th class="py-2 px-3 text-right font-medium">Terminal</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-gray-800/60 font-mono text-slate-700 dark:text-gray-300">
+              <tbody class="divide-y divide-stone-100 dark:divide-white/[0.05] font-mono text-stone-700 dark:text-stone-300">
                 <tr>
-                  <td class="py-2 px-3 font-sans text-slate-500">Growth</td>
+                  <td class="py-2 px-3 font-sans text-stone-500">Growth</td>
                   {% for p in dcf.projections %}
-                    <td class="py-2 px-3 text-right text-indigo-600 dark:text-indigo-400">+{{ p.growth_rate_pct }}%</td>
+                    <td class="py-2 px-3 text-right">+{{ p.growth_rate_pct }}%</td>
                   {% endfor %}
-                  <td class="py-2 px-3 text-right text-slate-400">{{ dcf.base_terminal_growth_pct }}%</td>
+                  <td class="py-2 px-3 text-right text-stone-400">{{ dcf.base_terminal_growth_pct }}%</td>
                 </tr>
                 <tr>
-                  <td class="py-2 px-3 font-sans text-slate-500">Projected FCF</td>
+                  <td class="py-2 px-3 font-sans text-stone-500">Projected FCF</td>
                   {% for p in dcf.projections %}
-                    <td class="py-2 px-3 text-right font-semibold">{{ fmt_large(p.projected_fcf) }}</td>
+                    <td class="py-2 px-3 text-right font-medium">{{ fmt_large(p.projected_fcf) }}</td>
                   {% endfor %}
-                  <td class="py-2 px-3 text-right text-slate-500">{{ fmt_large(dcf.pv_terminal_value) }} PV</td>
+                  <td class="py-2 px-3 text-right text-stone-500">{{ fmt_large(dcf.pv_terminal_value) }} PV</td>
                 </tr>
-                <tr class="bg-slate-50/40 dark:bg-gray-800/20 font-semibold">
-                  <td class="py-2 px-3 font-sans text-slate-600 dark:text-gray-300">Present Value</td>
+                <tr class="bg-[#FAF9F6]/60 dark:bg-white/[0.02] font-semibold">
+                  <td class="py-2 px-3 font-sans text-[#181817] dark:text-[#F4F3EE]">Present Value</td>
                   {% for p in dcf.projections %}
                     <td class="py-2 px-3 text-right">{{ fmt_large(p.pv_fcf) }}</td>
                   {% endfor %}
-                  <td class="py-2 px-3 text-right text-indigo-600 dark:text-indigo-400">{{ fmt_large(dcf.enterprise_value) }} EV</td>
+                  <td class="py-2 px-3 text-right text-[#181817] dark:text-[#F4F3EE]">{{ fmt_large(dcf.enterprise_value) }} EV</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- 5x5 Sensitivity Matrix -->
         <div class="space-y-2">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-slate-600 dark:text-gray-300">5×5 Sensitivity Matrix</span>
-            <span class="text-[11px] text-slate-400 font-mono">Rows: WACC · Cols: Terminal g</span>
+            <span class="font-medium text-stone-500 dark:text-stone-400">5×5 Sensitivity Matrix</span>
+            <span class="text-[11px] text-stone-400 font-mono">Rows: WACC · Cols: Terminal g</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-center border-separate border-spacing-1">
               <thead>
                 <tr>
-                  <th class="p-1.5 text-left font-mono text-[10px] text-slate-400">WACC \ g</th>
+                  <th class="p-1.5 text-left font-mono text-[10px] text-stone-400">WACC \ g</th>
                   {% for gt in dcf.terminal_growth_rates %}
-                    <th class="p-1.5 font-mono text-[11px] font-bold text-slate-500 dark:text-gray-400">{{ gt }}%</th>
+                    <th class="p-1.5 font-mono text-[11px] font-medium text-stone-500 dark:text-stone-400">{{ gt }}%</th>
                   {% endfor %}
                 </tr>
               </thead>
@@ -579,26 +549,22 @@
                 {% for row in dcf.matrix %}
                   {% set r_val = dcf.discount_rates[loop.index0] %}
                   <tr>
-                    <td class="p-1.5 text-left font-mono font-bold text-[11px] text-slate-500 dark:text-gray-400">{{ r_val }}%</td>
+                    <td class="p-1.5 text-left font-mono font-medium text-[11px] text-stone-500 dark:text-stone-400">{{ r_val }}%</td>
                     {% for cell in row %}
                       {% set is_base = cell.is_base_case %}
                       {% set u = cell.upside_pct or 0 %}
                       {% if is_base %}
-                        {% set cell_style = "ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 font-bold" %}
-                      {% elif u >= 20 %}
-                        {% set cell_style = "bg-emerald-100/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300" %}
-                      {% elif u >= 5 %}
-                        {% set cell_style = "bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400" %}
-                      {% elif u >= -5 %}
-                        {% set cell_style = "bg-amber-50/60 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400" %}
-                      {% elif u >= -20 %}
-                        {% set cell_style = "bg-rose-50/60 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400" %}
+                        {% set cell_style = "ring-1 ring-[#181817] dark:ring-[#F4F3EE] bg-stone-100 dark:bg-white/[0.1] font-semibold" %}
+                      {% elif u >= 15 %}
+                        {% set cell_style = "bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-800 dark:text-emerald-300" %}
+                      {% elif u >= -10 %}
+                        {% set cell_style = "bg-[#FAF9F6] dark:bg-white/[0.03] text-stone-700 dark:text-stone-300" %}
                       {% else %}
-                        {% set cell_style = "bg-rose-100/70 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300" %}
+                        {% set cell_style = "bg-rose-50/70 dark:bg-rose-950/35 text-rose-800 dark:text-rose-300" %}
                       {% endif %}
                       <td class="p-2 rounded-lg font-mono {{ cell_style }}">
-                        <div class="text-[11px] font-bold tabular-nums">${{ "%.2f"|format(cell.fair_value_per_share) }}</div>
-                        <div class="text-[10px] tabular-nums opacity-85">{{ "%+.1f"|format(u) }}%</div>
+                        <div class="text-[11px] font-semibold tabular-nums">${{ "%.2f"|format(cell.fair_value_per_share) }}</div>
+                        <div class="text-[10px] tabular-nums opacity-75">{{ "%+.1f"|format(u) }}%</div>
                       </td>
                     {% endfor %}
                   </tr>
@@ -608,9 +574,9 @@
           </div>
         </div>
       {% else %}
-        <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-xs space-y-1.5">
-          <div class="font-bold text-amber-800 dark:text-amber-300">DCF Intrinsic Model Context</div>
-          <p class="text-amber-700 dark:text-amber-300/90 leading-relaxed">
+        <div class="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/70 dark:border-white/[0.07] text-xs space-y-1">
+          <div class="font-medium text-[#181817] dark:text-[#F4F3EE]">DCF Intrinsic Model Context</div>
+          <p class="text-stone-600 dark:text-stone-400 leading-relaxed">
             {{ dcf.unavailability_reason if dcf else "Discounted Cash Flow data unavailable for this company." }}
           </p>
         </div>
@@ -621,30 +587,27 @@
 {% endif %}
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<!-- 4. SECONDARY CONTEXT: NEWS + PEERS & WATCHLIST NOTES                        -->
+<!-- 4. SECONDARY CONTEXT: NEWS + PEERS & NOTES                                  -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-  <!-- Latest News -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6 border-t border-stone-200/70 dark:border-white/[0.07]">
   <div class="lg:col-span-2">
-    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-3">Latest News</h2>
-    <div class="rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] px-5 py-2"
-         hx-get="/company/{{ overview.ticker }}/news" hx-trigger="load" hx-swap="innerHTML">
-      <p class="text-xs text-slate-400 dark:text-gray-500 py-4">Loading headlines…</p>
+    <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-2">Latest news</h2>
+    <div hx-get="/company/{{ overview.ticker }}/news" hx-trigger="load" hx-swap="innerHTML">
+      <p class="text-xs text-stone-400 dark:text-stone-500 py-3">Loading headlines…</p>
     </div>
   </div>
 
-  <!-- Right Rail: Sector Peers & Personal Notes -->
   <div class="space-y-6">
     {% if peers %}
     <div>
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-3">Compare Sector Peers</h2>
-      <div class="flex flex-wrap gap-2">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-3">Compare peers</h2>
+      <div class="flex flex-wrap gap-1.5">
         {% for p in peers %}
           <a href="/company/{{ overview.ticker }}/vs/{{ p.ticker }}"
              title="Compare {{ overview.ticker }} vs {{ p.ticker }}{% if p.name %} ({{ p.name }}){% endif %}"
-             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400 dark:hover:border-indigo-500/60 text-xs font-semibold text-slate-700 dark:text-gray-300 transition">
-            <span class="text-slate-400 text-[10px]">vs</span>
-            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ p.ticker }}</span>
+             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400 dark:hover:border-white/30 text-xs font-mono font-medium text-[#181817] dark:text-[#F4F3EE] transition">
+            <span class="text-stone-400 text-[10px] font-sans">vs</span>
+            <span>{{ p.ticker }}</span>
           </a>
         {% endfor %}
       </div>
@@ -652,8 +615,8 @@
     {% endif %}
 
     {% if watching %}
-    <div class="p-4 rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] space-y-2">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Your Watchlist Notes</div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] space-y-2.5">
+      <div class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Notes</div>
       {% include "partials/watch_note.html" %}
       {% include "partials/watch_tags.html" %}
     </div>

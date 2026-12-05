@@ -28,32 +28,32 @@
 <div class="flex flex-col md:flex-row items-start justify-between gap-4 mb-5">
   <div class="space-y-1.5">
     <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ ctx.name }}</h1>
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ ctx.name }}</h1>
       {% if ctx.ticker %}
-        <span class="rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs px-2 py-0.5">
+        <span class="rounded-lg bg-stone-100 dark:bg-white/[0.06] border border-stone-200/80 dark:border-white/[0.1] text-[#181817] dark:text-[#F4F3EE] font-mono font-bold text-xs px-2 py-0.5">
           {{ ctx.ticker }}
         </span>
       {% endif %}
       {% if ctx.sector %}
-        <span class="rounded-lg bg-slate-100 dark:bg-gray-800 px-2 py-0.5 text-slate-500 dark:text-gray-400 text-xs font-medium">
+        <span class="rounded-lg bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 text-stone-500 dark:text-stone-400 text-xs font-medium">
           {{ ctx.sector }}
         </span>
       {% endif %}
       {% if also_trades_as %}
-        <span class="text-xs text-slate-400 dark:text-gray-500">
+        <span class="text-xs text-stone-400 dark:text-stone-500">
           Also
           {% for sib in also_trades_as %}
-            <a href="/company/{{ sib }}" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
+            <a href="/company/{{ sib }}" class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ sib }}</a>{{ ", " if not loop.last }}
           {% endfor %}
         </span>
       {% endif %}
     </div>
-    <div class="flex items-baseline gap-4 text-sm text-slate-600 dark:text-gray-400 flex-wrap">
+    <div class="flex items-baseline gap-4 text-sm text-stone-600 dark:text-stone-400 flex-wrap">
       {% if ctx.last_price %}
-        <span class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">{{ fmt_price(ctx.last_price) }}</span>
+        <span class="text-2xl font-extrabold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ fmt_price(ctx.last_price) }}</span>
       {% endif %}
       {% if ctx.market_cap %}
-        <span class="text-xs text-slate-500 dark:text-gray-400 tabular-nums">Market Cap <strong class="text-slate-800 dark:text-slate-200">{{ fmt_large(ctx.market_cap) }}</strong></span>
+        <span class="text-xs text-stone-500 dark:text-stone-400 tabular-nums">Market Cap <strong class="text-[#181817] dark:text-slate-200">{{ fmt_large(ctx.market_cap) }}</strong></span>
       {% endif %}
     </div>
   </div>
@@ -62,9 +62,9 @@
   <div class="shrink-0 flex items-center gap-2">
     <a href="/company/{{ ctx.ticker }}/download/history.zip"
        download
-       class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-gray-900 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-800 transition"
+       class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#1E1E1C] px-3 py-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-[#FAF9F6] dark:hover:bg-white/[0.08] transition"
        title="Download all stored quarterly statements in a single ZIP">
-      <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg class="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
       </svg>
       <span>Full History (ZIP)</span>
@@ -96,7 +96,7 @@
 <button
   type="button"
   @click="sheetOpen = true"
-  class="md:hidden fixed bottom-4 right-4 z-40 rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg active:bg-indigo-500 flex items-center gap-2"
+  class="md:hidden fixed bottom-4 right-4 z-40 rounded-full bg-[#181817] dark:bg-[#F4F3EE] px-5 py-3 text-sm font-medium text-[#FAF9F6] dark:text-[#161615] shadow-lg active:opacity-90 flex items-center gap-2"
 >
   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
   <span>Period Slicer</span>
@@ -105,7 +105,7 @@
 <div
   id="slicer-panel"
   :class="sheetOpen && 'open'"
-  class="mb-8 rounded-2xl bg-white dark:bg-gray-900/90 border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 shadow-xs"
+  class="mb-8 rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 sm:p-5 shadow-xs"
 >
   <form
     id="slicer-form"
@@ -118,12 +118,12 @@
   >
     <div class="flex flex-wrap items-center gap-3">
       <!-- Granularity radio toggle (styled as buttons) -->
-      <div class="flex rounded-xl overflow-hidden border border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-gray-950 p-0.5 text-xs shadow-inner">
+      <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs shadow-inner">
         <label class="cursor-pointer">
           <input type="radio" name="granularity" value="quarterly" class="sr-only"
                  x-model="gran" {% if ctx.granularity == 'quarterly' %}checked{% endif %}>
           <span class="block px-3.5 py-1.5 rounded-lg transition font-medium"
-                :class="gran === 'quarterly' ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200'">
+                :class="gran === 'quarterly' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'">
             Quarterly
           </span>
         </label>
@@ -131,7 +131,7 @@
           <input type="radio" name="granularity" value="yearly" class="sr-only"
                  x-model="gran" {% if ctx.granularity == 'yearly' %}checked{% endif %}>
           <span class="block px-3.5 py-1.5 rounded-lg transition font-medium"
-                :class="gran === 'yearly' ? 'bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs' : 'text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-gray-200'">
+                :class="gran === 'yearly' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'">
             Yearly
           </span>
         </label>
@@ -139,11 +139,11 @@
 
       <!-- Quarter selector -->
       <div x-show="gran === 'quarterly'" x-cloak class="flex items-center gap-1.5">
-        <span class="text-xs font-semibold text-slate-500 dark:text-gray-400">Quarter:</span>
+        <span class="text-xs font-semibold text-stone-500 dark:text-stone-400">Quarter:</span>
         <select
           name="quarter"
           :disabled="gran !== 'quarterly'"
-          class="rounded-xl bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-inner font-medium"
+          class="rounded-xl bg-[#FAF9F6] dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-stone-400/50 shadow-inner font-medium"
         >
           {% for opt in ctx.quarter_options %}
             <option value="{{ opt }}" {% if opt == ctx.selected_quarter %}selected{% endif %}>{{ opt }}</option>
@@ -153,12 +153,12 @@
 
       <!-- Year selector -->
       <div x-show="gran === 'yearly'" x-cloak class="flex items-center gap-2">
-        <span class="text-xs font-semibold text-slate-500 dark:text-gray-400">Year:</span>
+        <span class="text-xs font-semibold text-stone-500 dark:text-stone-400">Year:</span>
         <select
           name="year"
           x-model="yr"
           :disabled="gran !== 'yearly'"
-          class="rounded-xl bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-inner font-medium"
+          class="rounded-xl bg-[#FAF9F6] dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-stone-400/50 shadow-inner font-medium"
         >
           {% for yr in ctx.year_options %}
             <option value="{{ yr }}" {% if yr == ctx.selected_year %}selected{% endif %}>FY{{ yr }}</option>
@@ -167,29 +167,29 @@
         <!-- Single-year ZIP -->
         <a :href="`/company/{{ ctx.ticker }}/download/year.zip?year=${yr}`"
            download
-           class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline px-2 py-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+           class="inline-flex items-center gap-1 text-xs font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline px-2 py-1 rounded-lg hover:bg-stone-100 dark:hover:bg-white/[0.08]"
         >⇓ Year (ZIP)</a>
       </div>
 
       <!-- Chart range window (PRD §4.2). Quarterly only. -->
-      <div x-show="gran === 'quarterly'" x-cloak class="flex items-center gap-2 flex-wrap pl-2 border-l border-slate-200 dark:border-white/[0.08]">
-        <span class="text-xs font-semibold text-slate-500 dark:text-gray-400">Range:</span>
+      <div x-show="gran === 'quarterly'" x-cloak class="flex items-center gap-2 flex-wrap pl-2 border-l border-stone-200/80 dark:border-white/[0.08]">
+        <span class="text-xs font-semibold text-stone-500 dark:text-stone-400">Range:</span>
         <select
           name="chart_from"
           :disabled="gran !== 'quarterly'"
           aria-label="Chart range start"
-          class="rounded-xl bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-inner"
+          class="rounded-xl bg-[#FAF9F6] dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-stone-400/50 shadow-inner"
         >
           {% for opt in ctx.chart_range_options %}
             <option value="{{ opt }}" {% if opt == ctx.selected_chart_from %}selected{% endif %}>{{ opt }}</option>
           {% endfor %}
         </select>
-        <span class="text-xs text-slate-400 dark:text-gray-600">→</span>
+        <span class="text-xs text-stone-400 dark:text-stone-600">→</span>
         <select
           name="chart_to"
           :disabled="gran !== 'quarterly'"
           aria-label="Chart range end"
-          class="rounded-xl bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-inner"
+          class="rounded-xl bg-[#FAF9F6] dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-stone-400/50 shadow-inner"
         >
           {% for opt in ctx.chart_range_options %}
             <option value="{{ opt }}" {% if opt == ctx.selected_chart_to %}selected{% endif %}>{{ opt }}</option>
@@ -197,29 +197,29 @@
         </select>
 
         <!-- Quick Jump Chips -->
-        <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-gray-950 p-0.5 rounded-lg border border-slate-200/80 dark:border-white/[0.05]">
+        <div class="inline-flex items-center gap-1 bg-stone-100 dark:bg-[#161615] p-0.5 rounded-lg border border-stone-200/70 dark:border-white/[0.05]">
           <button type="button" onclick="window.setChartRange(4)"
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-gray-800 transition cursor-pointer"
+                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-white dark:hover:bg-white/[0.08] transition cursor-pointer"
                   title="Narrow chart to last 4 quarters">4Q</button>
           <button type="button" onclick="window.setChartRange(8)"
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-gray-800 transition cursor-pointer"
+                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-white dark:hover:bg-white/[0.08] transition cursor-pointer"
                   title="Narrow chart to last 8 quarters">8Q</button>
           <button type="button" onclick="window.setChartRange('all')"
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-gray-800 transition cursor-pointer"
+                  class="px-2 py-0.5 rounded text-[11px] font-semibold text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-white dark:hover:bg-white/[0.08] transition cursor-pointer"
                   title="Show all available quarters">All</button>
         </div>
 
         <!-- Range-view ZIP -->
         <a href="/company/{{ ctx.ticker }}/download/range.zip?chart_from={{ ctx.selected_chart_from | urlencode }}&chart_to={{ ctx.selected_chart_to | urlencode }}"
            download
-           class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline px-2 py-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 whitespace-nowrap"
+           class="inline-flex items-center gap-1 text-xs font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline px-2 py-1 rounded-lg hover:bg-stone-100 dark:hover:bg-white/[0.08] whitespace-nowrap"
         >⇓ Range (ZIP)</a>
       </div>
     </div>
 
     <!-- Loading indicator -->
-    <span id="slicer-spinner" class="htmx-indicator text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 font-medium">
-      <svg class="animate-spin h-3.5 w-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none">
+    <span id="slicer-spinner" class="htmx-indicator text-xs text-[#181817] dark:text-[#F4F3EE] flex items-center gap-1.5 font-medium">
+      <svg class="animate-spin h-3.5 w-3.5 text-stone-500 dark:text-stone-400" viewBox="0 0 24 24" fill="none">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
       </svg>
@@ -231,7 +231,7 @@
       <button
         type="button"
         @click="sheetOpen = false"
-        class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white active:bg-indigo-500"
+        class="w-full rounded-xl bg-[#181817] dark:bg-[#F4F3EE] px-4 py-2.5 text-sm font-medium text-[#FAF9F6] dark:text-[#161615] active:opacity-90"
       >
         Apply
       </button>

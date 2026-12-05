@@ -4,22 +4,22 @@
 {% block content %}
 <div class="space-y-8">
   <!-- Calendar Header & Filters -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-white/[0.08]">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone-200/70 dark:border-white/[0.08]">
     <div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Earnings Calendar</h1>
-      <p class="text-xs sm:text-sm text-slate-500 dark:text-gray-400 mt-1">
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">Earnings Calendar</h1>
+      <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
         Upcoming earnings release dates, consensus EPS estimates, and dividend ex-dates.
       </p>
     </div>
 
     <!-- Filter Toggle -->
-    <div class="flex items-center bg-slate-100 dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 rounded-xl p-1 text-xs shadow-inner">
+    <div class="flex items-center bg-stone-100 dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] rounded-xl p-1 text-xs shadow-inner">
       <a href="/calendar?filter=all"
-         class="px-3.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5 {% if filter != 'watchlist' %}bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-xs{% else %}text-slate-400 hover:text-slate-600 dark:hover:text-gray-300{% endif %}">
+         class="px-3.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5 {% if filter != 'watchlist' %}bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] shadow-xs{% else %}text-stone-400 hover:text-stone-600 dark:hover:text-gray-300{% endif %}">
         <span>All Tracked</span>
       </a>
       <a href="/calendar?filter=watchlist"
-         class="px-3.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5 {% if filter == 'watchlist' %}bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-xs{% else %}text-slate-400 hover:text-slate-600 dark:hover:text-gray-300{% endif %}">
+         class="px-3.5 py-1.5 rounded-lg transition font-semibold flex items-center gap-1.5 {% if filter == 'watchlist' %}bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] shadow-xs{% else %}text-stone-400 hover:text-stone-600 dark:hover:text-gray-300{% endif %}">
         <span>★ Watchlist Only</span>
       </a>
     </div>
@@ -45,9 +45,9 @@
     }
   }" class="space-y-4">
     <!-- Interactive Filter & Search Bar -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900/80 border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-3 shadow-xs">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] rounded-2xl p-3 shadow-xs">
       <div class="relative flex-1 max-w-sm">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-gray-500">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
@@ -55,11 +55,11 @@
         <input type="text"
                x-model="search"
                placeholder="Filter table by ticker or name…"
-               class="w-full pl-9 pr-8 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-gray-950 border border-slate-200 dark:border-gray-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+               class="w-full pl-9 pr-8 py-1.5 text-xs rounded-xl bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-stone-400/50" />
         <button type="button"
                 x-show="search"
                 @click="search = ''"
-                class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-gray-300 text-xs">
+                class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-stone-400 hover:text-stone-600 dark:hover:text-gray-300 text-xs">
           ✕
         </button>
       </div>
@@ -68,25 +68,25 @@
       <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
         <button type="button"
                 @click="horizon = 'all'"
-                :class="horizon === 'all' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold border-indigo-200 dark:border-indigo-800' : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800 border-transparent'"
+                :class="horizon === 'all' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] font-medium border-[#181817] dark:border-[#F4F3EE]' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/[0.08] border-transparent'"
                 class="px-2.5 py-1 rounded-lg border transition shrink-0 cursor-pointer">
           All ({{ events|length }})
         </button>
         <button type="button"
                 @click="horizon = 'week'"
-                :class="horizon === 'week' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold border-indigo-200 dark:border-indigo-800' : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800 border-transparent'"
+                :class="horizon === 'week' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] font-medium border-[#181817] dark:border-[#F4F3EE]' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/[0.08] border-transparent'"
                 class="px-2.5 py-1 rounded-lg border transition shrink-0 cursor-pointer">
           Next 7 Days
         </button>
         <button type="button"
                 @click="horizon = 'month'"
-                :class="horizon === 'month' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold border-indigo-200 dark:border-indigo-800' : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800 border-transparent'"
+                :class="horizon === 'month' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] font-medium border-[#181817] dark:border-[#F4F3EE]' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/[0.08] border-transparent'"
                 class="px-2.5 py-1 rounded-lg border transition shrink-0 cursor-pointer">
           Next 30 Days
         </button>
         <button type="button"
                 @click="horizon = 'reported'"
-                :class="horizon === 'reported' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold border-indigo-200 dark:border-indigo-800' : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800 border-transparent'"
+                :class="horizon === 'reported' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] font-medium border-[#181817] dark:border-[#F4F3EE]' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/[0.08] border-transparent'"
                 class="px-2.5 py-1 rounded-lg border transition shrink-0 cursor-pointer">
           Reported
         </button>
