@@ -37,7 +37,7 @@
 {% block content %}
 
 <!-- Editorial Company Header -->
-<div class="flex flex-col md:flex-row items-start justify-between gap-5 mb-6">
+<div class="flex flex-col md:flex-row items-start justify-between gap-5 mb-6 animate-rise">
   <div class="space-y-2 max-w-2xl">
     <div class="flex items-baseline gap-3 flex-wrap">
       <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ overview.name }}</h1>
@@ -107,7 +107,7 @@
 <!-- 1. DECISION SUMMARY (EDITORIAL MEMO CARD)                                   -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 {% if valuation or ai_analysis %}
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-6 sm:p-7 mb-8 space-y-6" x-data="{ showRationale: false }">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-6 sm:p-7 mb-8 space-y-6 animate-rise animate-rise-delay-1" x-data="{ showRationale: false }">
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
     <!-- Left: Valuation Signal & Price Target -->
     {% if valuation %}
@@ -155,14 +155,16 @@
         {% endif %}
       </div>
 
-      <!-- Restrained Minimal Valuation Track -->
-      <div class="space-y-1.5 pt-1">
+      <!-- Animated Minimal Valuation Track -->
+      {% set upside = valuation.upside_pct or 0 %}
+      {% set pointer_pos = (50 + (upside * 1.33)) %}
+      {% if pointer_pos < 6 %}{% set pointer_pos = 6 %}{% elif pointer_pos > 94 %}{% set pointer_pos = 94 %}{% endif %}
+      <div class="space-y-1.5 pt-1" x-data="{ pos: 50 }" x-init="setTimeout(() => pos = {{ '%.1f'|format(pointer_pos) }}, 80)">
         <div class="relative pt-1.5 pb-0.5">
-          <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.1]"></div>
-          {% set upside = valuation.upside_pct or 0 %}
-          {% set pointer_pos = (50 + (upside * 1.33)) %}
-          {% if pointer_pos < 6 %}{% set pointer_pos = 6 %}{% elif pointer_pos > 94 %}{% set pointer_pos = 94 %}{% endif %}
-          <div class="absolute top-0.5 -translate-x-1/2 pointer-events-none" style="left: {{ "%.1f"|format(pointer_pos) }}%;">
+          <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.1] overflow-hidden">
+            <div class="h-full bg-[#181817]/20 dark:bg-[#F4F3EE]/25 transition-all duration-700 ease-out" :style="'width: ' + pos + '%'"></div>
+          </div>
+          <div class="absolute top-0.5 -translate-x-1/2 pointer-events-none transition-all duration-700 ease-out" :style="'left: ' + pos + '%'">
             <div class="w-3.5 h-3.5 rounded-full bg-[#181817] dark:bg-[#F4F3EE] border-2 border-white dark:border-[#1E1E1C] shadow-xs"></div>
           </div>
         </div>
@@ -212,24 +214,20 @@
         </div>
       </div>
 
-      <!-- 4 Quiet Factor Scores -->
-      <div class="grid grid-cols-4 gap-2">
-        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
-          <div class="text-[10px] text-stone-400 dark:text-stone-500">Growth</div>
-          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.growth_score }}%</div>
+      <!-- 4 Animated Factor Bars -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 120)">
+        {% for label, score in [("Growth", ai_analysis.growth_score), ("Margins", ai_analysis.profitability_score), ("Solvency", ai_analysis.solvency_score), ("Value", ai_analysis.valuation_score)] %}
+        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] space-y-1.5">
+          <div class="flex items-baseline justify-between">
+            <span class="text-[10px] text-stone-400 dark:text-stone-500">{{ label }}</span>
+            <span class="text-xs font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ score }}%</span>
+          </div>
+          <div class="h-1 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+            <div class="h-full rounded-full bg-[#181817] dark:bg-[#F4F3EE] transition-all duration-700 ease-out"
+                 :style="ready ? 'width: {{ score }}%' : 'width: 0%'"></div>
+          </div>
         </div>
-        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
-          <div class="text-[10px] text-stone-400 dark:text-stone-500">Margins</div>
-          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.profitability_score }}%</div>
-        </div>
-        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
-          <div class="text-[10px] text-stone-400 dark:text-stone-500">Solvency</div>
-          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.solvency_score }}%</div>
-        </div>
-        <div class="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] text-center">
-          <div class="text-[10px] text-stone-400 dark:text-stone-500">Value</div>
-          <div class="text-sm font-semibold font-mono text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ ai_analysis.valuation_score }}%</div>
-        </div>
+        {% endfor %}
       </div>
 
       <p class="text-[13.5px] text-stone-600 dark:text-stone-300 leading-relaxed">
@@ -348,6 +346,9 @@
     if (this.currPrice <= 0) return 0;
     return ((this.simTarget - this.currPrice) / this.currPrice) * 100;
   },
+  get simPos() {
+    return Math.max(4, Math.min(96, 50 + (this.upside * 1.33)));
+  },
   get signal() {
     const u = this.upside;
     if (u >= 30) return 'Strong Buy';
@@ -432,7 +433,22 @@
         </div>
         <div>
           <div class="text-[11px] text-stone-400 dark:text-stone-500">Signal</div>
-          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium border" :class="signalClass" x-text="signal"></span>
+          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors duration-200" :class="signalClass" x-text="signal"></span>
+        </div>
+        <div class="col-span-3 pt-1">
+          <div class="relative h-1.5 rounded-full bg-stone-200/80 dark:bg-white/[0.08]">
+            <div class="absolute top-0 bottom-0 left-1/2 w-px bg-stone-400/70 dark:bg-stone-500/70"></div>
+            <div class="absolute top-0 bottom-0 rounded-full transition-all duration-300 ease-out"
+                 :class="upside >= 0 ? 'bg-emerald-500/60 dark:bg-emerald-400/50' : 'bg-rose-500/60 dark:bg-rose-400/50'"
+                 :style="`left: ${Math.min(50, simPos)}%; width: ${Math.abs(simPos - 50)}%`"></div>
+            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#181817] dark:bg-[#F4F3EE] ring-2 ring-[#FAF9F6] dark:ring-[#161615] transition-all duration-300 ease-out"
+                 :style="`left: ${simPos}%`"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-stone-400 dark:text-stone-500 mt-1.5">
+            <span>Bear</span>
+            <span>Fair value</span>
+            <span>Bull</span>
+          </div>
         </div>
       </div>
 
@@ -555,7 +571,7 @@
                       {% else %}
                         {% set cell_style = "bg-rose-50/70 dark:bg-rose-950/35 text-rose-800 dark:text-rose-300" %}
                       {% endif %}
-                      <td class="p-2 rounded-lg font-mono {{ cell_style }}">
+                      <td class="p-2 rounded-lg font-mono transition-transform duration-150 hover:scale-[1.06] cursor-default {{ cell_style }}">
                         <div class="text-[11px] font-semibold tabular-nums">${{ "%.2f"|format(cell.fair_value_per_share) }}</div>
                         <div class="text-[10px] tabular-nums opacity-75">{{ "%+.1f"|format(u) }}%</div>
                       </td>

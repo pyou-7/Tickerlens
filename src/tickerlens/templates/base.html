@@ -79,6 +79,67 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Fluid editorial entrance & micro-interactions */
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-rise {
+      animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-rise-delay-1 { animation-delay: 60ms; }
+    .animate-rise-delay-2 { animation-delay: 120ms; }
+    .animate-rise-delay-3 { animation-delay: 180ms; }
+
+    /* Silky continuous flowing ticker ribbon */
+    @keyframes flow-ribbon {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-flow-ribbon {
+      display: flex;
+      width: max-content;
+      animation: flow-ribbon 36s linear infinite;
+      will-change: transform;
+    }
+    .flow-ribbon-wrap:hover .animate-flow-ribbon,
+    .flow-ribbon-wrap:focus-within .animate-flow-ribbon {
+      animation-play-state: paused;
+    }
+
+    /* Tactile interactive card lift */
+    .tactile-card {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 180ms ease,
+                  box-shadow 200ms ease;
+    }
+    .tactile-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px -10px rgba(24, 24, 23, 0.1);
+    }
+    .dark .tactile-card:hover {
+      box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Gentle floating badge hover */
+    .icon-float {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .group:hover .icon-float {
+      transform: translateY(-1.5px) scale(1.06);
+    }
+    .arrow-glide {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+    .group:hover .arrow-glide {
+      transform: translateX(3px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-rise, .animate-flow-ribbon { animation: none !important; }
+      .tactile-card:hover, .group:hover .icon-float, .group:hover .arrow-glide { transform: none !important; }
+    }
+
     /* Search match highlight (restrained warm neutral) */
     mark {
       background-color: rgba(24, 24, 23, 0.09);
@@ -209,9 +270,9 @@
                 }"
                 @theme-changed.window="isDark = $event.detail.isDark"
                 @click="toggle()"
-                title="Toggle appearance (T)"
+                title="Toggle appearance"
                 aria-label="Toggle appearance"
-                class="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-stone-200/60 dark:hover:bg-white/[0.08] transition cursor-pointer">
+                class="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:bg-stone-200/60 dark:hover:bg-white/[0.08] active:scale-90 transition-all duration-200 cursor-pointer">
           <svg x-show="isDark" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
