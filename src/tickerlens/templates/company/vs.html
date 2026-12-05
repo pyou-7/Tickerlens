@@ -107,65 +107,6 @@
 </div>
 {% endif %}
 
-<!-- Visual Head-to-Head Proportions & Scorecard -->
-{% set a_rev = vs.a.kpi.revenue or 0 %}
-{% set b_rev = vs.b.kpi.revenue or 0 %}
-{% set total_rev = a_rev + b_rev %}
-{% if total_rev > 0 %}
-  {% set pct_a_rev = (a_rev / total_rev * 100) | round(1) %}
-  {% set pct_b_rev = (100 - pct_a_rev) | round(1) %}
-{% else %}
-  {% set pct_a_rev = 50 %}
-  {% set pct_b_rev = 50 %}
-{% endif %}
-
-{% set a_mc = vs.a.market_cap or 0 %}
-{% set b_mc = vs.b.market_cap or 0 %}
-{% set total_mc = a_mc + b_mc %}
-{% if total_mc > 0 %}
-  {% set pct_a_mc = (a_mc / total_mc * 100) | round(1) %}
-  {% set pct_b_mc = (100 - pct_a_mc) | round(1) %}
-{% else %}
-  {% set pct_a_mc = 50 %}
-  {% set pct_b_mc = 50 %}
-{% endif %}
-
-<div class="mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-  <!-- Revenue Share Bar -->
-  <div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 shadow-xs space-y-2.5">
-    <div class="flex items-center justify-between text-xs font-semibold">
-      <span class="font-mono text-[#181817] dark:text-[#F4F3EE]">{{ vs.a.ticker }}: {{ pct_a_rev }}%</span>
-      <span class="text-stone-400 dark:text-stone-500 font-semibold text-[11px] uppercase tracking-wider">Revenue Proportion</span>
-      <span class="font-mono text-stone-500 dark:text-stone-400">{{ pct_b_rev }}% :{{ vs.b.ticker }}</span>
-    </div>
-    <div class="h-3 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex border border-stone-200/80 dark:border-white/[0.1] shadow-inner">
-      <div class="h-full bg-gradient-to-r from-[#181817] to-stone-700 dark:from-[#F4F3EE] dark:to-stone-300 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_rev }}%;"></div>
-      <div class="h-full bg-gradient-to-r from-stone-400 to-stone-300 dark:from-stone-600 dark:to-stone-500 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_rev }}%;"></div>
-    </div>
-    <div class="flex justify-between text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-      <span>{{ fmt_large(vs.a.kpi.revenue) }}</span>
-      <span>{{ fmt_large(vs.b.kpi.revenue) }}</span>
-    </div>
-  </div>
-
-  <!-- Market Cap Proportion Bar -->
-  <div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 shadow-xs space-y-2.5">
-    <div class="flex items-center justify-between text-xs font-semibold">
-      <span class="font-mono text-[#181817] dark:text-[#F4F3EE]">{{ vs.a.ticker }}: {{ pct_a_mc }}%</span>
-      <span class="text-stone-400 dark:text-stone-500 font-semibold text-[11px] uppercase tracking-wider">Market Cap Proportion</span>
-      <span class="font-mono text-stone-500 dark:text-stone-400">{{ pct_b_mc }}% :{{ vs.b.ticker }}</span>
-    </div>
-    <div class="h-3 w-full bg-stone-100 dark:bg-white/[0.08] rounded-full overflow-hidden flex border border-stone-200/80 dark:border-white/[0.1] shadow-inner">
-      <div class="h-full bg-gradient-to-r from-[#181817] to-stone-700 dark:from-[#F4F3EE] dark:to-stone-300 transition-all duration-500 rounded-l-full" style="width: {{ pct_a_mc }}%;"></div>
-      <div class="h-full bg-gradient-to-r from-stone-400 to-stone-300 dark:from-stone-600 dark:to-stone-500 transition-all duration-500 rounded-r-full" style="width: {{ pct_b_mc }}%;"></div>
-    </div>
-    <div class="flex justify-between text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-      <span>{{ fmt_large(vs.a.market_cap) }}</span>
-      <span>{{ fmt_large(vs.b.market_cap) }}</span>
-    </div>
-  </div>
-</div>
-
 <!-- Comparison table -->
 <div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs">
   <div class="overflow-x-auto">

@@ -165,22 +165,7 @@
     }
   </script>
 </head>
-<body class="h-full text-[#181817] dark:text-[#F4F3EE] font-sans antialiased bg-[#FAF9F6] dark:bg-[#161615] selection:bg-stone-900/10 dark:selection:bg-white/15 transition-colors duration-150"
-      x-data="{
-        shortcutsOpen: false,
-        toasts: [],
-        addToast(msg, type='info', duration=3000) {
-          const id = Date.now() + Math.random();
-          this.toasts.push({ id, msg, type });
-          setTimeout(() => { this.removeToast(id); }, duration);
-        },
-        removeToast(id) {
-          this.toasts = this.toasts.filter(t => t.id !== id);
-        }
-      }"
-      @show-toast.window="addToast($event.detail.msg, $event.detail.type || 'info', $event.detail.duration || 3000)"
-      @toggle-shortcuts.window="shortcutsOpen = !shortcutsOpen"
-      @keydown.window.escape="shortcutsOpen = false">
+<body class="h-full text-[#181817] dark:text-[#F4F3EE] font-sans antialiased bg-[#FAF9F6] dark:bg-[#161615] selection:bg-stone-900/10 dark:selection:bg-white/15 transition-colors duration-150">
   <div id="htmx-progress"></div>
 
   <!-- Minimal Editorial Top Bar -->
@@ -244,16 +229,10 @@
   </main>
 
   <!-- Minimal Hairline Footer -->
-  <footer class="mt-12 mb-16 sm:mb-0 border-t border-stone-200/70 dark:border-white/[0.06] py-6">
+  <footer class="mt-12 mb-16 sm:mb-0 border-t border-stone-200/70 dark:border-white/[0.06] py-5">
     <div class="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-400 dark:text-stone-500">
-      <div class="flex items-center gap-2.5">
-        <span class="font-medium text-stone-600 dark:text-stone-400">Tickerlens</span>
-        <span>·</span>
-        <span>SEC EDGAR primary filings</span>
-        <span>·</span>
-        <button type="button" @click="shortcutsOpen = true" class="hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">Shortcuts</button>
-      </div>
-      <div>Informational analysis only. Not investment advice.</div>
+      <span>Tickerlens · SEC EDGAR primary filings</span>
+      <span>Informational only. Not investment advice.</span>
     </div>
   </footer>
 
@@ -280,92 +259,14 @@
     </div>
   </nav>
 
-  <!-- Minimal Toast Notifications -->
-  <div class="fixed bottom-20 sm:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs pointer-events-none">
-    <template x-for="t in toasts" :key="t.id">
-      <div class="pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#181817] dark:bg-[#F4F3EE] text-[#FAF9F6] dark:text-[#161615] shadow-lg text-xs font-medium">
-        <span x-text="t.msg"></span>
-        <button @click="removeToast(t.id)" class="opacity-60 hover:opacity-100 cursor-pointer">✕</button>
-      </div>
-    </template>
-  </div>
-
-  <!-- Keyboard Shortcuts Modal -->
-  <div x-show="shortcutsOpen" x-cloak
-       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 dark:bg-black/60 backdrop-blur-xs"
-       @click.self="shortcutsOpen = false">
-    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/90 dark:border-white/[0.1] p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-white/[0.06]">
-        <h3 class="text-sm font-semibold text-[#181817] dark:text-[#F4F3EE]">Keyboard shortcuts</h3>
-        <button @click="shortcutsOpen = false" class="text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] cursor-pointer">✕</button>
-      </div>
-      <div class="space-y-2 text-xs">
-        <div class="flex items-center justify-between py-1">
-          <span class="text-stone-600 dark:text-stone-300">Search companies</span>
-          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">⌘K</kbd>
-        </div>
-        <div class="flex items-center justify-between py-1">
-          <span class="text-stone-600 dark:text-stone-300">Toggle appearance</span>
-          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">T</kbd>
-        </div>
-        <div class="flex items-center justify-between py-1">
-          <span class="text-stone-600 dark:text-stone-300">Go to home</span>
-          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">G H</kbd>
-        </div>
-        <div class="flex items-center justify-between py-1">
-          <span class="text-stone-600 dark:text-stone-300">Show shortcuts</span>
-          <kbd class="font-mono bg-stone-100 dark:bg-white/[0.08] px-2 py-0.5 rounded text-[11px]">?</kbd>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script src="{{ url_for('static', path='js/search.js') }}"></script>
   <script>
-    window.showToast = function(msg, type = 'info', duration = 3000) {
-      window.dispatchEvent(new CustomEvent('show-toast', { detail: { msg, type, duration } }));
-    };
-
-    window.copyToClipboard = function(text, label = 'Copied') {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => {
-          window.showToast(label, 'success');
-        }).catch(() => {
-          window.showToast('Could not copy', 'warning');
-        });
-      }
-    };
-
-    let lastKey = null;
-    let lastKeyTime = 0;
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         const target = document.getElementById('ticker-input') || document.getElementById('nav-search-input');
         if (target) { target.focus(); target.select(); }
-        return;
       }
-      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-      if (['input', 'textarea', 'select'].includes(activeTag) || (document.activeElement && document.activeElement.isContentEditable)) {
-        return;
-      }
-      const now = Date.now();
-      if (e.key === '?' || (e.key === '/' && !e.metaKey && !e.ctrlKey)) {
-        e.preventDefault();
-        window.dispatchEvent(new CustomEvent('toggle-shortcuts'));
-      } else if (e.key.toLowerCase() === 't') {
-        e.preventDefault();
-        const isDark = !document.documentElement.classList.contains('dark');
-        const next = isDark ? 'dark' : 'light';
-        localStorage.setItem('tickerlens_theme', next);
-        document.documentElement.classList.toggle('dark', isDark);
-        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: next, isDark } }));
-      } else if (e.key.toLowerCase() === 'h' && lastKey === 'g' && (now - lastKeyTime < 1000)) {
-        e.preventDefault();
-        window.location.href = '/';
-      }
-      lastKey = e.key.toLowerCase();
-      lastKeyTime = now;
     });
 
     document.addEventListener('htmx:beforeRequest', () => document.body.classList.add('htmx-request'));

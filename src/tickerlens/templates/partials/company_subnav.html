@@ -1,12 +1,6 @@
-{#
-  Company Sub-Navigation Tab Bar (Minimal Editorial Style)
-  Params:
-    - current_ticker: string
-    - active_tab: 'overview' | 'statements' | 'compare'
-    - cik: optional CIK number
-#}
-<div class="flex items-center justify-between border-b border-stone-200/80 dark:border-white/[0.08] mb-7 overflow-x-auto no-scrollbar gap-4">
-  <nav class="flex items-center gap-5 -mb-px" aria-label="Company views">
+{# Company Sub-Navigation: 3 pure decision views (Overview, Statements, Compare) #}
+<div class="flex items-center border-b border-stone-200/80 dark:border-white/[0.08] mb-7 overflow-x-auto no-scrollbar">
+  <nav class="flex items-center gap-6 -mb-px" aria-label="Company views">
     <a href="/company/{{ current_ticker }}"
        class="py-2.5 text-[13px] font-medium border-b-2 transition whitespace-nowrap {% if active_tab == 'overview' %}border-[#181817] dark:border-[#F4F3EE] text-[#181817] dark:text-[#F4F3EE]{% else %}border-transparent text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">
       Overview
@@ -19,21 +13,5 @@
        class="py-2.5 text-[13px] font-medium border-b-2 transition whitespace-nowrap {% if active_tab == 'compare' %}border-[#181817] dark:border-[#F4F3EE] text-[#181817] dark:text-[#F4F3EE]{% else %}border-transparent text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">
       Compare
     </a>
-    <a href="/company/{{ current_ticker }}/tearsheet"
-       target="_blank"
-       rel="noopener"
-       class="py-2.5 text-[13px] font-medium border-b-2 border-transparent text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition whitespace-nowrap">
-      Tearsheet ↗
-    </a>
   </nav>
-
-  {% if cik %}
-  <div class="hidden sm:flex items-center pb-1">
-    <a href="https://www.sec.gov/edgar/browse/?CIK={{ cik }}" target="_blank" rel="noopener noreferrer"
-       class="text-[11px] font-mono text-stone-400 dark:text-stone-500 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition"
-       title="SEC EDGAR primary filings">
-      CIK {{ cik }} ↗
-    </a>
-  </div>
-  {% endif %}
 </div>

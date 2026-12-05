@@ -81,13 +81,6 @@
     {% set ticker = overview.ticker %}
     {% include "partials/watch_button.html" %}
 
-    <form method="post" action="/company/{{ overview.ticker }}/refresh" class="inline">
-      <button type="submit" title="Refresh fundamentals & quote"
-              class="rounded-full border border-stone-200/90 dark:border-white/[0.12] bg-white dark:bg-[#1E1E1C] px-3.5 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-stone-400 dark:hover:border-white/30 transition cursor-pointer">
-        Refresh
-      </button>
-    </form>
-
     <form @submit.prevent="if ($event.target.peer.value.trim()) location = '/company/{{ overview.ticker }}/vs/' + $event.target.peer.value.trim().toUpperCase()"
           class="flex items-center gap-1" x-data>
       <input type="text" name="peer" maxlength="10" placeholder="Compare vs…" aria-label="Compare with ticker"
@@ -615,11 +608,13 @@
     {% endif %}
 
     {% if watching %}
-    <div class="p-4 rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] space-y-2.5">
-      <div class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Notes</div>
-      {% include "partials/watch_note.html" %}
-      {% include "partials/watch_tags.html" %}
-    </div>
+    <details class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4">
+      <summary class="text-xs font-medium text-stone-500 dark:text-stone-400 cursor-pointer select-none">Notes &amp; tags</summary>
+      <div class="pt-3 space-y-2.5">
+        {% include "partials/watch_note.html" %}
+        {% include "partials/watch_tags.html" %}
+      </div>
+    </details>
     {% endif %}
   </div>
 </div>

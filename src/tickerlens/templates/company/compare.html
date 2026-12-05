@@ -138,27 +138,6 @@
     </form>
     {% endif %}
   </div>
-
-  <!-- Subtle Export Strip -->
-  <div class="pt-2.5 border-t border-stone-100 dark:border-white/[0.08]/70 flex items-center justify-end gap-2">
-    <a href="/company/{{ ctx.ticker }}/compare/download?mode={{ ctx.mode }}&period_a={{ ctx.period_a_label | urlencode }}&period_b={{ ctx.period_b_label | urlencode }}{% if ctx.preset %}&preset={{ ctx.preset }}{% endif %}{% if ctx.mode == 'yearly' %}&year_a={{ ctx.a.fiscal_year }}&year_b={{ ctx.b.fiscal_year }}{% endif %}"
-       class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-stone-200/80 dark:border-white/[0.08] text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">
-      ⇓ ZIP
-    </a>
-    <button type="button" @click="
-      const table = document.querySelector('table');
-      if (table) {
-        let tsv = '';
-        for (const row of table.rows) {
-          const cells = Array.from(row.cells).map(c => c.innerText.trim().replace(/\n/g, ' '));
-          tsv += cells.join('\t') + '\n';
-        }
-        copyToClipboard(tsv, 'Comparison table copied!');
-      }
-    " class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium border border-stone-200/80 dark:border-white/[0.08] text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">
-      Copy TSV
-    </button>
-  </div>
 </div>
 
 <!-- Comparison table -->
