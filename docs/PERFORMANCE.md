@@ -128,7 +128,7 @@ Each slice is independent. Slices 1, 2, 3, and 5, and the env-var half of slice 
    | After, next request once the background fill finished | 55 ms | 314 total, off the request | 898,578 B, dates included, no note |
    | After, stub sleeps 50 ms | 13 ms | 0 | note shown; the following request (15 ms) had the dates |
 
-6. **Compress responses and set a short cache on `/static`.** `GZipMiddleware` would shrink the calendar page and the company HTML. A short `Cache-Control` on `/static` helps repeat visits. Risk: gzip is low. A long cache on unhashed `search.js` can pin an old file after deploy; keep max-age short, or fingerprint the file. The service worker is already cache-first for `/static`, which has the same staleness property.
+6. **Compress responses and set a short cache on `/static`.** Applied. `GZipMiddleware(minimum_size=500)` compresses HTML, JSON, and static text responses (shrinking `/calendar` and company HTML over the wire by ~80–93%). `/static/*` carries `Cache-Control: public, max-age=300` (5 minutes), `/static/sw.js` stays `no-cache` so service worker updates land immediately, and `/favicon.ico` carries `public, max-age=3600`. Covered by `tests/test_compression_and_cache.py`.
 
 7. **Replace the Tailwind Play CDN with a built stylesheet.** Every page downloads the compiler (126 KB on the wire, 407 KB of script) and runs it in the browser. This repo has no CSS build step, so this slice adds one. Risk: medium, mostly visual. Not measured as a paint time.
 

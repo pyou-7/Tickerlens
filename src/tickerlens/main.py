@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -25,10 +26,28 @@ async def _lifespan(app: FastAPI):
     yield
 
 
+class _CachedStaticFiles(StaticFiles):
+    """Serve /static assets with a short Cache-Control header.
+
+    Five minutes speeds up repeat page loads without pinning an unhashed
+    file (e.g. search.js) across deploys. The service worker (sw.js) stays
+    no-cache so browsers always pick up updates immediately.
+    """
+
+    async def get_response(self, path: str, scope):  # type: ignore[no-untyped-def]
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            if path == "sw.js":
+                response.headers["Cache-Control"] = "no-cache"
+            else:
+                response.headers.setdefault("Cache-Control", "public, max-age=300")
+        return response
+
+
 app = FastAPI(title="Tickerlens", lifespan=_lifespan)
 
 _BASE = Path(__file__).parent
-app.mount("/static", StaticFiles(directory=_BASE / "static"), name="static")
+app.mount("/static", _CachedStaticFiles(directory=_BASE / "static"), name="static")
 
 templates = Jinja2Templates(directory=_BASE / "templates")
 
@@ -101,8 +120,15 @@ async def favicon() -> FileResponse:
     Browsers request ``/favicon.ico`` on their own. The path is auth-exempt
     (see ``tickerlens.auth``); without this route that exemption 404s.
     """
-    return FileResponse(_FAVICON, media_type="image/png")
+    return FileResponse(
+        _FAVICON,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
 
+
+# Compress HTML/JSON/JS responses >= 500 B (shrinks /calendar ~898 KB -> ~60 KB).
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Outermost so every later redirect, url_for, and cookie sees the upgraded scheme.
 app.add_middleware(HttpsProxySchemeMiddleware)
