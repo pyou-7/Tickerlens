@@ -1,0 +1,125 @@
+{% macro signal_pill(signal) -%}
+  {%- if signal in ["Strong Buy", "Buy"] -%}
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">{{ signal }}</span>
+  {%- elif signal == "Hold" -%}
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-stone-100 dark:bg-white/[0.06] text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-white/[0.08]">Hold</span>
+  {%- elif signal in ["Sell", "Strong Sell"] -%}
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-rose-50/80 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50">{{ signal }}</span>
+  {%- else -%}
+    <span class="text-stone-400 dark:text-stone-600 text-xs">—</span>
+  {%- endif -%}
+{%- endmacro %}
+
+<div id="rankings-table" class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden shadow-xs">
+  {% if stocks %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#161615]/60 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">
+          <th class="pl-4 pr-2 py-3 text-left w-10">#</th>
+          <th class="px-3 py-3 text-left">Company</th>
+          <th class="px-3 py-3 text-right whitespace-nowrap">Price → Target</th>
+          <th class="px-3 py-3 text-right whitespace-nowrap">Upside / Downside</th>
+          <th class="hidden md:table-cell px-3 py-3 text-right whitespace-nowrap">Rev YoY</th>
+          <th class="hidden md:table-cell px-3 py-3 text-right whitespace-nowrap">Net Margin</th>
+          <th class="hidden sm:table-cell px-3 py-3 text-right whitespace-nowrap">Quality</th>
+          <th class="px-3 py-3 text-right whitespace-nowrap">Signal</th>
+          <th class="pl-2 pr-4 py-3 text-right whitespace-nowrap">Watchlist</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
+        {% for s in stocks %}
+        <tr x-show="matchesRow('{{ s.ticker }}', '{{ s.name | replace("'", "\\'") }}', '{{ (s.sector or '') | replace("'", "\\'") }}')"
+            class="group hover:bg-[#FAF9F6] dark:hover:bg-white/[0.03] transition">
+          <td class="pl-4 pr-2 py-3 font-mono text-xs text-stone-400 dark:text-stone-500 tabular-nums">
+            {{ loop.index }}
+          </td>
+          <td class="px-3 py-3">
+            <a href="/company/{{ s.ticker }}" class="flex items-center gap-2.5 min-w-0">
+              <span class="relative w-7 h-7 rounded-lg bg-white dark:bg-[#252522] border border-stone-200/70 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+                <img src="https://financialmodelingprep.com/image-stock/{{ s.ticker }}.png"
+                     alt="" loading="lazy" class="w-4.5 h-4.5 object-contain"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <span style="display:none" class="w-full h-full bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[10px] font-semibold items-center justify-center">
+                  {{ s.ticker[:2] }}
+                </span>
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE] group-hover:underline">{{ s.ticker }}</span>
+                  {% if s.sector %}
+                  <span class="hidden lg:inline text-[11px] text-stone-400 dark:text-stone-500 truncate max-w-[140px]">· {{ s.sector }}</span>
+                  {% endif %}
+                </div>
+                <div class="text-xs text-stone-500 dark:text-stone-400 truncate max-w-[180px] sm:max-w-[240px]">{{ s.name }}</div>
+              </div>
+            </a>
+          </td>
+          <td class="px-3 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+            {% if s.last_price is not none %}
+              <span class="font-semibold text-[#181817] dark:text-[#F4F3EE]">${{ "%.2f"|format(s.last_price) }}</span>
+            {% else %}
+              <span class="text-stone-400">—</span>
+            {% endif %}
+            {% if s.target_price is not none %}
+              <span class="text-stone-300 dark:text-stone-600 mx-0.5">→</span>
+              <span class="text-stone-500 dark:text-stone-400">${{ "%.2f"|format(s.target_price) }}</span>
+            {% endif %}
+          </td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            {% if s.upside_pct is not none %}
+              {% set bar_w = [((s.upside_pct | abs) * 1.4), 100] | min %}
+              <div class="inline-flex flex-col items-end gap-1">
+                <span class="font-mono text-xs font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if s.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+                  {{ "%+.1f"|format(s.upside_pct) }}%
+                </span>
+                <div class="w-16 h-1 rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+                  <div class="h-full rounded-full {{ 'bg-emerald-600/80 dark:bg-emerald-400/80' if s.upside_pct >= 0 else 'bg-rose-600/80 dark:bg-rose-400/80' }}"
+                       style="width: {{ '%.0f'|format(bar_w) }}%"></div>
+                </div>
+              </div>
+            {% else %}
+              <span class="text-stone-400 text-xs">—</span>
+            {% endif %}
+          </td>
+          <td class="hidden md:table-cell px-3 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+            {% if s.revenue_yoy_pct is not none %}
+              <span class="{{ 'text-emerald-700 dark:text-emerald-400' if s.revenue_yoy_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+                {{ "%+.1f"|format(s.revenue_yoy_pct) }}%
+              </span>
+            {% else %}
+              <span class="text-stone-400">—</span>
+            {% endif %}
+          </td>
+          <td class="hidden md:table-cell px-3 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+            {% if s.net_margin_pct is not none %}
+              <span class="text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f"|format(s.net_margin_pct) }}%</span>
+            {% else %}
+              <span class="text-stone-400">—</span>
+            {% endif %}
+          </td>
+          <td class="hidden sm:table-cell px-3 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+            <span class="inline-flex items-center gap-1 font-semibold text-[#181817] dark:text-[#F4F3EE]">
+              {{ s.quality_score }}<span class="text-[10px] font-normal text-stone-400">/100</span>
+            </span>
+          </td>
+          <td class="px-3 py-3 text-right whitespace-nowrap">
+            {{ signal_pill(s.signal) }}
+          </td>
+          <td class="pl-2 pr-4 py-3 text-right whitespace-nowrap">
+            {% set ticker = s.ticker %}
+            {% set watching = s.watching %}
+            {% include "partials/ranking_watch_btn.html" %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-10 text-center space-y-1">
+    <p class="text-sm font-medium text-[#181817] dark:text-[#F4F3EE]">No companies match this ranking filter.</p>
+    <p class="text-xs text-stone-500 dark:text-stone-400">Try switching the ranking lens or clearing the sector filter.</p>
+  </div>
+  {% endif %}
+</div>

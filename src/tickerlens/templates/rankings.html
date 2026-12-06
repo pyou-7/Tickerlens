@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Stock Rankings — Tickerlens{% endblock %}
+
+{% set lens_meta = {
+  "undervalued": ("Most Undervalued", "Companies trading at least 10% below model fair value, ranked by highest implied upside."),
+  "overvalued": ("Most Overvalued", "Companies trading at least 10% above model fair value, ranked by largest downside risk."),
+  "quality": ("Best Quality", "Ranked by overall business quality combining growth, net margins, balance sheet strength, and valuation."),
+  "growth": ("Fastest Growth", "Ranked by latest-quarter year-over-year revenue expansion from SEC filings."),
+  "margins": ("Highest Margins", "Ranked by trailing-twelve-month net profit margin to surface durable moats."),
+  "all": ("All Tracked Stocks", "Complete universe of tracked companies sorted by market capitalization.")
+} %}
+
+{% block content %}
+<div class="space-y-6"
+     x-data="{
+       lens: '{{ lens }}',
+       query: '',
+       pinnedLens: localStorage.getItem('tickerlens_home_lens') || 'undervalued',
+       pinLens(l) {
+         this.pinnedLens = l;
+         localStorage.setItem('tickerlens_home_lens', l);
+         if (window.triggerHaptic) window.triggerHaptic('medium');
+       },
+       matchesRow(ticker, name, sector) {
+         const q = this.query.trim().toLowerCase();
+         if (!q) return true;
+         return (ticker + ' ' + name + ' ' + sector).toLowerCase().includes(q);
+       }
+     }">
+
+  <!-- Editorial Header -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-stone-200/70 dark:border-white/[0.08] animate-rise">
+    <div class="space-y-1">
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#181817] dark:text-[#F4F3EE]">
+        Stock Rankings
+      </h1>
+      <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-2xl">
+        {{ lens_meta[lens][1] }}
+      </p>
+    </div>
+
+    {% if lens != 'all' %}
+    <button type="button" @click="pinLens('{{ lens }}')"
+            :class="pinnedLens === '{{ lens }}'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] border-stone-200/90 dark:border-white/[0.12] hover:border-stone-400'"
+            class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer">
+      <span x-text="pinnedLens === '{{ lens }}' ? 'Pinned to Home ✓' : 'Pin lens to Home'"></span>
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Ranking Lens Selector + Quiet Filters -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 animate-rise animate-rise-delay-1">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      {% for key, label in [
+        ("undervalued", "Undervalued"),
+        ("overvalued", "Overvalued"),
+        ("quality", "Best Quality"),
+        ("growth", "Fastest Growth"),
+        ("margins", "Highest Margins"),
+        ("all", "All")
+      ] %}
+      <a href="/rankings?lens={{ key }}{% if sector %}&sector={{ sector | urlencode }}{% endif %}"
+         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition {{ 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' if lens == key else 'bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400' }}">
+        <span>{{ label }}</span>
+        {% if counts and counts.get(key) is not none %}
+        <span class="font-mono text-[10px] opacity-70 tabular-nums">{{ counts[key] }}</span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="relative">
+        <input type="text" x-model="query" placeholder="Filter ticker or name…"
+               aria-label="Filter ranked stocks"
+               class="w-44 sm:w-52 rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.1] px-3.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 focus:outline-none focus:border-stone-400" />
+        <button x-show="query" @click="query = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 text-[10px] cursor-pointer">✕</button>
+      </div>
+
+      {% if sectors %}
+      <form method="get" action="/rankings" class="inline">
+        <input type="hidden" name="lens" value="{{ lens }}" />
+        <select name="sector" onchange="this.form.submit()" aria-label="Filter by sector"
+                class="rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.1] px-3 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] focus:outline-none focus:border-stone-400 cursor-pointer">
+          <option value="">All sectors</option>
+          {% for sec in sectors %}
+          <option value="{{ sec }}" {{ 'selected' if sector == sec else '' }}>{{ sec }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Ranked Table -->
+  <div class="animate-rise animate-rise-delay-2">
+    {% include "partials/rankings_table.html" %}
+  </div>
+</div>
+{% endblock %}

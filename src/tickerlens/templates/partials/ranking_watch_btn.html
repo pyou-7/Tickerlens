@@ -1,0 +1,13 @@
+{# Inline watch toggle button for Rankings rows. Swaps itself via HTMX. #}
+<form method="post"
+      action="/company/{{ ticker }}/watch{{ '/remove' if watching else '' }}?next=rankings"
+      hx-post="/company/{{ ticker }}/watch{{ '/remove' if watching else '' }}?next=rankings"
+      hx-swap="outerHTML"
+      class="inline">
+  <button type="submit"
+          onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
+          title="{{ 'Remove ' ~ ticker ~ ' from watchlist' if watching else 'Add ' ~ ticker ~ ' to watchlist' }}"
+          class="rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer {{ 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' if watching else 'border border-stone-200/80 dark:border-white/[0.12] text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]' }}">
+    {{ 'Watching ✓' if watching else '+ Watch' }}
+  </button>
+</form>

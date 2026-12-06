@@ -78,6 +78,108 @@
     {% include "partials/watchlist.html" %}
   </div>
 
+  <!-- Market Rankings Preview (Respects User's Pinned Lens) -->
+  {% if home_rankings is defined and home_rankings %}
+  <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.07] space-y-4 animate-rise animate-rise-delay-2"
+       x-data="{
+         activeLens: localStorage.getItem('tickerlens_home_lens') || 'undervalued',
+         setLens(l) {
+           this.activeLens = l;
+           localStorage.setItem('tickerlens_home_lens', l);
+           if (window.triggerHaptic) window.triggerHaptic('light');
+         }
+       }">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Market rankings</h2>
+        <div class="flex items-center gap-1 flex-wrap">
+          {% for key, label in [
+            ("undervalued", "Undervalued"),
+            ("overvalued", "Overvalued"),
+            ("quality", "Best Quality"),
+            ("growth", "Fastest Growth"),
+            ("margins", "Highest Margins")
+          ] %}
+          <button type="button" @click="setLens('{{ key }}')"
+                  :class="activeLens === '{{ key }}'
+                    ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]'
+                    : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">{{ label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <a :href="'/rankings?lens=' + activeLens"
+         class="group inline-flex items-center gap-1 text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">
+        <span>Explore full rankings</span>
+        <span class="arrow-glide">→</span>
+      </a>
+    </div>
+
+    {% for lens_key, rows in home_rankings.items() %}
+    <div x-show="activeLens === '{{ lens_key }}'" x-cloak
+         class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] divide-y divide-stone-100 dark:divide-white/[0.06] overflow-hidden">
+      {% if rows %}
+        {% for s in rows %}
+        <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#FAF9F6] dark:hover:bg-white/[0.03] transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="font-mono text-xs text-stone-400 dark:text-stone-500 w-4 text-right tabular-nums shrink-0">{{ loop.index }}</span>
+            <a href="/company/{{ s.ticker }}" class="flex items-center gap-2.5 min-w-0 group">
+              <span class="relative w-7 h-7 rounded-lg bg-white dark:bg-[#252522] border border-stone-200/70 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+                <img src="https://financialmodelingprep.com/image-stock/{{ s.ticker }}.png"
+                     alt="" loading="lazy" class="w-4.5 h-4.5 object-contain"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <span style="display:none" class="w-full h-full bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[10px] font-semibold items-center justify-center">
+                  {{ s.ticker[:2] }}
+                </span>
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE] group-hover:underline">{{ s.ticker }}</span>
+                  {% if s.sector %}
+                  <span class="hidden sm:inline text-[11px] text-stone-400 dark:text-stone-500 truncate max-w-[140px]">· {{ s.sector }}</span>
+                  {% endif %}
+                </div>
+                <div class="text-xs text-stone-500 dark:text-stone-400 truncate max-w-[160px] sm:max-w-[240px]">{{ s.name }}</div>
+              </div>
+            </a>
+          </div>
+
+          <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+            <div class="text-right font-mono text-xs tabular-nums">
+              {% if lens_key == 'quality' %}
+                <div class="font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ s.quality_score }}<span class="text-[10px] font-normal text-stone-400">/100</span></div>
+                {% if s.upside_pct is not none %}
+                <div class="text-[10px] {{ 'text-emerald-700 dark:text-emerald-400' if s.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">{{ "%+.1f"|format(s.upside_pct) }}% val</div>
+                {% endif %}
+              {% elif lens_key == 'growth' and s.revenue_yoy_pct is not none %}
+                <div class="font-semibold {{ 'text-emerald-700 dark:text-emerald-400' if s.revenue_yoy_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">{{ "%+.1f"|format(s.revenue_yoy_pct) }}%</div>
+                <div class="text-[10px] text-stone-400">Rev YoY</div>
+              {% elif lens_key == 'margins' and s.net_margin_pct is not none %}
+                <div class="font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f"|format(s.net_margin_pct) }}%</div>
+                <div class="text-[10px] text-stone-400">Net margin</div>
+              {% else %}
+                {% if s.upside_pct is not none %}
+                <div class="font-semibold {{ 'text-emerald-700 dark:text-emerald-400' if s.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">{{ "%+.1f"|format(s.upside_pct) }}%</div>
+                {% endif %}
+                {% if s.last_price is not none and s.target_price is not none %}
+                <div class="text-[10px] text-stone-400">${{ "%.0f"|format(s.last_price) }} → ${{ "%.0f"|format(s.target_price) }}</div>
+                {% endif %}
+              {% endif %}
+            </div>
+            {% set ticker = s.ticker %}
+            {% set watching = s.watching %}
+            {% include "partials/ranking_watch_btn.html" %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="p-6 text-center text-xs text-stone-400 dark:text-stone-500">No stocks in this ranking bucket yet.</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <!-- Quiet Upcoming Earnings Strip -->
   {% if upcoming_earnings %}
   <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.07] animate-rise animate-rise-delay-2">

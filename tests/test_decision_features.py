@@ -151,7 +151,9 @@ def test_buy_zone_target_route_and_sparkline(isolated_env):
     assert home.status_code == 200
     assert "In Buy Zone" in home.text
     assert "Buy Signals" in home.text
-    assert "Undervalued 10%+" in home.text
+    assert "Undervalued" in home.text
+    assert "Overvalued" in home.text
+    assert "Market rankings" in home.text
     assert "<polyline" in home.text
     assert "financialmodelingprep.com/image-stock/AAPL.png" in home.text
 
@@ -178,3 +180,40 @@ def test_vs_page_renders_head_to_head_scorecard(isolated_env):
     assert "financialmodelingprep.com/image-stock/MSFT.png" in resp.text
     # Mobile & desktop Compare nav present
     assert 'href="/compare"' in resp.text
+    assert 'href="/rankings"' in resp.text
+
+
+def test_rankings_page_lenses_and_inline_watch(isolated_env):
+    svc, client = isolated_env
+
+    # Quality lens includes both AAPL & MSFT and renders Pin lens to Home control
+    resp = client.get("/rankings?lens=quality")
+    assert resp.status_code == 200
+    assert "Stock Rankings" in resp.text
+    assert "Pin lens to Home" in resp.text
+    assert "AAPL" in resp.text
+    assert "MSFT" in resp.text
+    assert "+ Watch" in resp.text
+
+    # All other lenses return 200 cleanly
+    for lens in ("undervalued", "overvalued", "growth", "margins", "all"):
+        r = client.get(f"/rankings?lens={lens}")
+        assert r.status_code == 200
+
+    # Inline + Watch from Rankings swaps to Watching ✓ without full reload
+    watch_resp = client.post(
+        "/company/MSFT/watch?next=rankings",
+        headers={"HX-Request": "true"},
+    )
+    assert watch_resp.status_code == 200
+    assert "Watching ✓" in watch_resp.text
+    assert svc.is_watching("MSFT") is True
+
+    # Inline unwatch swaps back to + Watch
+    unwatch_resp = client.post(
+        "/company/MSFT/watch/remove?next=rankings",
+        headers={"HX-Request": "true"},
+    )
+    assert unwatch_resp.status_code == 200
+    assert "+ Watch" in unwatch_resp.text
+    assert svc.is_watching("MSFT") is False

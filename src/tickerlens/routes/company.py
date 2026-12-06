@@ -45,6 +45,13 @@ def resolve_renamed_ticker(ticker: str) -> str | None:
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
     _svc.warm_tracked_quotes()
+    home_rankings: dict[str, list] = {}
+    for lens_key in ("undervalued", "overvalued", "quality", "growth", "margins"):
+        try:
+            ranked, _sectors, _counts = _svc.get_rankings(lens=lens_key, limit=5)
+            home_rankings[lens_key] = ranked
+        except Exception:
+            home_rankings[lens_key] = []
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -52,9 +59,37 @@ def home(request: Request) -> HTMLResponse:
             "watchlist": _svc.get_watchlist(),
             "benchmarks": _svc.get_benchmarks(),
             "popular_stocks": _svc.get_popular_stocks(),
+            "home_rankings": home_rankings,
             "upcoming_earnings": [
                 e for e in _svc.get_cached_upcoming_earnings() if e.earnings_date
             ][:4],
+        },
+    )
+
+
+@router.get("/rankings", response_class=HTMLResponse)
+def rankings_page(
+    request: Request,
+    lens: Literal["undervalued", "overvalued", "quality", "growth", "margins", "all"] = "undervalued",
+    sector: str | None = None,
+) -> HTMLResponse:
+    """Cross-market Valuation & Conviction Rankings with selectable lenses."""
+    clean_sector = (sector or "").strip() or None
+    stocks, sectors, counts = _svc.get_rankings(lens=lens, sector=clean_sector)
+    template = (
+        "partials/rankings_table.html"
+        if request.headers.get("HX-Request")
+        else "rankings.html"
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name=template,
+        context={
+            "stocks": stocks,
+            "lens": lens,
+            "sector": clean_sector or "",
+            "sectors": sectors,
+            "counts": counts,
         },
     )
 
@@ -145,6 +180,7 @@ def watch_company(request: Request, ticker: str):
     except CompanyNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     from_home = request.query_params.get("next") == "home"
+    from_rankings = request.query_params.get("next") == "rankings"
     if request.headers.get("HX-Request"):
         if from_home:
             return templates.TemplateResponse(
@@ -155,13 +191,20 @@ def watch_company(request: Request, ticker: str):
                     "benchmarks": _svc.get_benchmarks(),
                 },
             )
+        if from_rankings:
+            return templates.TemplateResponse(
+                request=request,
+                name="partials/ranking_watch_btn.html",
+                context={"ticker": ticker, "watching": True},
+            )
         return templates.TemplateResponse(
             request=request,
             name="partials/watch_button.html",
             context={"ticker": ticker, "watching": True},
         )
     return RedirectResponse(
-        url="/" if from_home else f"/company/{ticker}", status_code=303
+        url="/" if from_home else ("/rankings" if from_rankings else f"/company/{ticker}"),
+        status_code=303,
     )
 
 
@@ -176,6 +219,7 @@ def unwatch_company(request: Request, ticker: str):
     ticker = ticker.upper()
     _svc.unwatch_ticker(ticker)
     from_home = request.query_params.get("next") == "home"
+    from_rankings = request.query_params.get("next") == "rankings"
     if request.headers.get("HX-Request"):
         if from_home:
             return templates.TemplateResponse(
@@ -186,13 +230,20 @@ def unwatch_company(request: Request, ticker: str):
                     "benchmarks": _svc.get_benchmarks(),
                 },
             )
+        if from_rankings:
+            return templates.TemplateResponse(
+                request=request,
+                name="partials/ranking_watch_btn.html",
+                context={"ticker": ticker, "watching": False},
+            )
         return templates.TemplateResponse(
             request=request,
             name="partials/watch_button.html",
             context={"ticker": ticker, "watching": False},
         )
     return RedirectResponse(
-        url="/" if from_home else f"/company/{ticker}", status_code=303
+        url="/" if from_home else ("/rankings" if from_rankings else f"/company/{ticker}"),
+        status_code=303,
     )
 
 

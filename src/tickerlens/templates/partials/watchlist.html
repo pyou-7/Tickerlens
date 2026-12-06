@@ -69,6 +69,8 @@
       if (signal !== 'Strong Buy' && signal !== 'Buy') return false;
     } else if (this.filterMode === 'undervalued') {
       if (upside === null || upside < 10) return false;
+    } else if (this.filterMode === 'overvalued') {
+      if (upside === null || upside > -10) return false;
     }
     return true;
   }
@@ -126,7 +128,10 @@
               class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Buy Signals</button>
       <button type="button" @click="filterMode = (filterMode === 'undervalued' ? 'all' : 'undervalued')"
               :class="filterMode === 'undervalued' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
-              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued 10%+</button>
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued</button>
+      <button type="button" @click="filterMode = (filterMode === 'overvalued' ? 'all' : 'overvalued')"
+              :class="filterMode === 'overvalued' ? 'bg-rose-700 text-white dark:bg-rose-400 dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Overvalued</button>
       {% for tag in all_tags %}
       <button type="button" @click="selectedTag = (selectedTag === '{{ tag }}' ? '' : '{{ tag }}')"
               :class="selectedTag === '{{ tag }}' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
@@ -177,6 +182,12 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             {{ rev_sparkline(row.revenue_trend) }}
+            {% if row.upside_pct is not none %}
+              <span class="font-mono text-[11px] font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if row.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}"
+                    title="Implied model upside / downside">
+                {{ "%+.0f"|format(row.upside_pct) }}%
+              </span>
+            {% endif %}
             {{ signal_pill(row.signal) }}
           </div>
         </div>
@@ -246,7 +257,10 @@
                 class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Buy Signals</button>
         <button type="button" @click="filterMode = (filterMode === 'undervalued' ? 'all' : 'undervalued')"
                 :class="filterMode === 'undervalued' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued 10%+</button>
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued</button>
+        <button type="button" @click="filterMode = (filterMode === 'overvalued' ? 'all' : 'overvalued')"
+                :class="filterMode === 'overvalued' ? 'bg-rose-700 text-white dark:bg-rose-400 dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Overvalued</button>
       </div>
     </div>
 

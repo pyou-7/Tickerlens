@@ -902,6 +902,25 @@ class WatchlistRow(BaseModel):
         return ((self.last_price - self.target_price) / self.target_price) * 100.0
 
 
+class RankedStock(BaseModel):
+    """One company in the cross-market Valuation & Conviction Rankings."""
+
+    cik: str
+    ticker: str
+    name: str
+    sector: str | None = None
+    last_price: float | None = None
+    target_price: float | None = None
+    upside_pct: float | None = None
+    signal: str | None = None
+    market_cap: float | None = None
+    revenue_yoy_pct: float | None = None
+    net_margin_pct: float | None = None
+    fcf_margin_pct: float | None = None
+    quality_score: int = 50
+    watching: bool = False
+
+
 class PopularStock(BaseModel):
     """One of the top traded stocks displayed on the home page."""
 
@@ -2572,6 +2591,229 @@ class FinancialsService:
                         )
                     )
             return result
+        finally:
+            if session is None and self._session is None:
+                db.close()
+
+    def _compute_ranked_universe(self, db: Session) -> list[RankedStock]:
+        """Score and value all stored companies in a single batch pass (~0.2s)."""
+        comps = (
+            db.execute(select(Company).where(Company.ticker.is_not(None)))
+            .scalars()
+            .all()
+        )
+        if not comps:
+            return []
+
+        all_q = (
+            db.execute(
+                select(QuarterlyFinancial).order_by(
+                    QuarterlyFinancial.cik, QuarterlyFinancial.period_end.desc()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        by_cik: dict[str, list[QuarterlyFinancial]] = {}
+        for q in all_q:
+            by_cik.setdefault(q.cik, []).append(q)
+
+        items: list[RankedStock] = []
+        for c in comps:
+            if not c.ticker:
+                continue
+            rows = by_cik.get(c.cik, [])
+            if not rows:
+                continue
+            try:
+                val = self.get_valuation(c.ticker, session=db)
+            except Exception:
+                val = None
+
+            live_quote = peeked_quote(c.ticker)
+            eff_price = (
+                live_quote.last_price
+                if (live_quote and live_quote.last_price is not None)
+                else c.last_price
+            )
+            eff_mcap = (
+                live_quote.market_cap
+                if (live_quote and live_quote.market_cap is not None)
+                else c.market_cap
+            )
+
+            # Real SEC filing business metrics
+            yoy = _compute_yoy(rows[0], rows)
+            rev_yoy = yoy.revenue
+            ttm = _compute_ttm_strict(list(rows[:4]))
+            net_margin: float | None = None
+            fcf_margin: float | None = None
+            if ttm.revenue and ttm.revenue > 0:
+                if ttm.net_income is not None:
+                    net_margin = round((ttm.net_income / ttm.revenue) * 100.0, 1)
+                if ttm.free_cash_flow is not None:
+                    fcf_margin = round((ttm.free_cash_flow / ttm.revenue) * 100.0, 1)
+
+            # Transparent 0-100 Business Quality composite
+            g_pts = 50
+            if rev_yoy is not None:
+                if rev_yoy >= 25:
+                    g_pts = 92
+                elif rev_yoy >= 12:
+                    g_pts = 80
+                elif rev_yoy >= 5:
+                    g_pts = 66
+                elif rev_yoy >= 0:
+                    g_pts = 52
+                else:
+                    g_pts = 32
+
+            m_pts = 50
+            if net_margin is not None:
+                if net_margin >= 25:
+                    m_pts = 94
+                elif net_margin >= 15:
+                    m_pts = 80
+                elif net_margin >= 8:
+                    m_pts = 66
+                elif net_margin >= 0:
+                    m_pts = 50
+                else:
+                    m_pts = 28
+
+            s_pts = 60
+            latest = rows[0]
+            if (
+                latest.total_assets is not None
+                and latest.total_liabilities is not None
+                and latest.total_liabilities > 0
+            ):
+                ratio = latest.total_assets / latest.total_liabilities
+                if ratio >= 2.0:
+                    s_pts = 90
+                elif ratio >= 1.5:
+                    s_pts = 76
+                elif ratio >= 1.15:
+                    s_pts = 62
+                else:
+                    s_pts = 42
+
+            v_pts = 55
+            upside = val.upside_pct if val else None
+            if upside is not None:
+                if upside >= 25:
+                    v_pts = 90
+                elif upside >= 10:
+                    v_pts = 76
+                elif upside >= -10:
+                    v_pts = 58
+                elif upside >= -25:
+                    v_pts = 38
+                else:
+                    v_pts = 24
+
+            quality = int(round(0.30 * g_pts + 0.30 * m_pts + 0.20 * s_pts + 0.20 * v_pts))
+
+            items.append(
+                RankedStock(
+                    cik=c.cik,
+                    ticker=c.ticker.upper(),
+                    name=c.name,
+                    sector=sector_for_sic(c.sic),
+                    last_price=eff_price,
+                    target_price=val.target_price if val else None,
+                    upside_pct=round(upside, 1) if upside is not None else None,
+                    signal=val.signal if val else None,
+                    market_cap=eff_mcap,
+                    revenue_yoy_pct=round(rev_yoy, 1) if rev_yoy is not None else None,
+                    net_margin_pct=net_margin,
+                    fcf_margin_pct=fcf_margin,
+                    quality_score=quality,
+                    watching=False,
+                )
+            )
+        return items
+
+    def get_rankings(
+        self,
+        lens: str = "undervalued",
+        sector: str | None = None,
+        limit: int | None = None,
+        session: Session | None = None,
+    ) -> tuple[list[RankedStock], list[str], dict[str, int]]:
+        """Return ranked stocks for the chosen decision lens, available sectors, and bucket counts."""
+        import time
+
+        db = session or self._session or get_session()
+        try:
+            cache = getattr(self, "_rankings_cache", None)
+            now = time.monotonic()
+            use_cache = session is None and self._session is None
+            if use_cache and cache is not None and (now - cache[0]) < 300.0:
+                universe = cache[1]
+            else:
+                universe = self._compute_ranked_universe(db)
+                if use_cache and universe:
+                    self._rankings_cache = (now, universe)
+
+            try:
+                watched_ciks = set(
+                    db.execute(select(WatchlistEntry.cik)).scalars().all()
+                )
+            except Exception:
+                watched_ciks = set()
+
+            # Apply live watching flags
+            enriched = [
+                item.model_copy(update={"watching": item.cik in watched_ciks})
+                for item in universe
+            ]
+
+            sectors = sorted({i.sector for i in enriched if i.sector})
+            counts = {
+                "undervalued": sum(
+                    1 for i in enriched if i.upside_pct is not None and i.upside_pct >= 10.0
+                ),
+                "overvalued": sum(
+                    1 for i in enriched if i.upside_pct is not None and i.upside_pct <= -10.0
+                ),
+                "quality": len(enriched),
+                "growth": sum(1 for i in enriched if i.revenue_yoy_pct is not None),
+                "margins": sum(1 for i in enriched if i.net_margin_pct is not None),
+                "all": len(enriched),
+            }
+
+            filtered = enriched
+            if sector:
+                filtered = [i for i in filtered if i.sector == sector]
+
+            if lens == "undervalued":
+                filtered = [
+                    i for i in filtered if i.upside_pct is not None and i.upside_pct >= 10.0
+                ]
+                filtered.sort(key=lambda i: (i.upside_pct or -9999.0), reverse=True)
+            elif lens == "overvalued":
+                filtered = [
+                    i for i in filtered if i.upside_pct is not None and i.upside_pct <= -10.0
+                ]
+                filtered.sort(key=lambda i: (i.upside_pct or 9999.0))
+            elif lens == "quality":
+                filtered.sort(
+                    key=lambda i: (i.quality_score, i.upside_pct or -999.0),
+                    reverse=True,
+                )
+            elif lens == "growth":
+                filtered = [i for i in filtered if i.revenue_yoy_pct is not None]
+                filtered.sort(key=lambda i: (i.revenue_yoy_pct or -9999.0), reverse=True)
+            elif lens == "margins":
+                filtered = [i for i in filtered if i.net_margin_pct is not None]
+                filtered.sort(key=lambda i: (i.net_margin_pct or -9999.0), reverse=True)
+            else:
+                filtered.sort(key=lambda i: (i.market_cap or 0.0), reverse=True)
+
+            if limit is not None:
+                filtered = filtered[:limit]
+            return filtered, sectors, counts
         finally:
             if session is None and self._session is None:
                 db.close()
