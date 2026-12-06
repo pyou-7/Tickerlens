@@ -311,3 +311,55 @@ def test_watchlist_pulse_summary_renders_for_multi_stock_watchlist(isolated_env)
     assert home.status_code == 200
     assert "1 In Buy Zone" in home.text
     assert "Buy" in home.text
+
+
+def test_stage_aware_valuation_model_pillars():
+    from tickerlens.services.valuation import compute_valuation
+
+    # 1. High-growth reinvestment stage (e.g. AXON): +25% rev YoY, flat GAAP EPS
+    growth = compute_valuation(
+        ticker="AXON",
+        current_price=360.0,
+        ttm_eps_diluted=3.0,
+        eps_growth_pct=-1.0,
+        ttm_revenue=2.4e9,
+        revenue_growth_pct=25.0,
+        shares_outstanding=75e6,
+        market_cap=27e9,
+        book_value_per_share=12.0,
+    )
+    assert growth.target_price is not None and growth.target_price > 100.0
+    assert any("Growth/reinvestment stage" in r for r in growth.reasoning)
+
+    # 2. Mature mega-cap defensive floor (e.g. WMT): $1T cap, +5% rev YoY, +3% EPS
+    megacap = compute_valuation(
+        ticker="WMT",
+        current_price=125.0,
+        ttm_eps_diluted=2.75,
+        eps_growth_pct=3.5,
+        ttm_revenue=680e9,
+        revenue_growth_pct=5.5,
+        shares_outstanding=8e9,
+        market_cap=1_000e9,
+        book_value_per_share=11.0,
+    )
+    assert megacap.fair_multiple == 16.0
+    assert megacap.target_price == pytest.approx(44.0, abs=0.2)
+    assert any("Mature mega-cap stage" in r for r in megacap.reasoning)
+
+    # 3. High-multiple optionality + multi-pillar floor (e.g. TSLA): 450x P/E
+    tsla = compute_valuation(
+        ticker="TSLA",
+        current_price=410.0,
+        ttm_eps_diluted=0.91,
+        eps_growth_pct=-37.0,
+        ttm_revenue=103e9,
+        revenue_growth_pct=0.0,
+        shares_outstanding=3.95e9,
+        market_cap=1_620e9,
+        book_value_per_share=20.0,
+        ttm_free_cash_flow=3.3e9,
+    )
+    assert tsla.target_price is not None and tsla.target_price >= 25.0
+    assert any("Multi-pillar fundamental floor" in r for r in tsla.reasoning)
+    assert any("Optionality context" in r for r in tsla.reasoning)

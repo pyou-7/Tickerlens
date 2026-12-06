@@ -793,25 +793,95 @@ def compute_valuation(
         fair_pe, rate_note = _fair_pe_for_growth(eps_growth_pct, ten_year_yield_pct, sic=sic)
         target = ttm_eps_diluted * fair_pe
         current_pe = current_price / ttm_eps_diluted
-        fcf_floor_note: str | None = None
+        stage_notes: list[str] = []
+
+        # ── Stage-aware multi-pillar adjustments (only when real balance-sheet/
+        #    scale/cash-flow context is supplied; preserves pure PEG unit tests) ──
+        rev_per_share = (
+            ttm_revenue / shares_outstanding
+            if (ttm_revenue is not None and ttm_revenue > 0 and shares_outstanding and shares_outstanding > 0)
+            else None
+        )
+        fcf_per_share = (
+            ttm_free_cash_flow / shares_outstanding
+            if (ttm_free_cash_flow is not None and ttm_free_cash_flow > 0 and shares_outstanding and shares_outstanding > 0)
+            else None
+        )
+        has_context = market_cap is not None or book_value_per_share is not None
+
+        # Stage 1: High-growth reinvestment stage (strong top-line >=15% YoY
+        # despite temporarily flat/dipping GAAP EPS from R&D/SBC/expansion).
         if (
-            eps_growth_pct < 0
-            and ttm_free_cash_flow is not None
-            and ttm_free_cash_flow > 0
-            and shares_outstanding is not None
-            and shares_outstanding > 0
+            has_context
+            and eps_growth_pct < 5.0
+            and revenue_growth_pct is not None
+            and revenue_growth_pct >= 15.0
+            and rev_per_share is not None
         ):
-            fcf_per_share = ttm_free_cash_flow / shares_outstanding
-            if fcf_per_share > ttm_eps_diluted * 1.5:
-                # Floor protects against extreme depressed-EPS crash targets
-                # without turning a declining-earnings company into a Buy.
-                fcf_target = min(fcf_per_share * 14.0, current_price * 0.85)
-                if fcf_target > target:
-                    target = fcf_target
-                    fcf_floor_note = (
-                        f"TTM FCF/share (${fcf_per_share:.2f}) significantly exceeds depressed GAAP EPS "
-                        f"(${ttm_eps_diluted:.2f}), so downside floor is anchored to cash flow."
+            fcf_margin = (
+                (ttm_free_cash_flow / ttm_revenue)
+                if (ttm_free_cash_flow is not None and ttm_free_cash_flow > 0 and ttm_revenue and ttm_revenue > 0)
+                else 0.0
+            )
+            norm_margin = min(max(fcf_margin, 0.12), 0.30)
+            growth_pe, _ = _fair_pe_for_growth(revenue_growth_pct, ten_year_yield_pct, sic=sic)
+            norm_ps = min(growth_pe * norm_margin, 8.0)
+            growth_target = min(rev_per_share * norm_ps, current_price * 1.15)
+            if growth_target > target:
+                target = growth_target
+                stage_notes.append(
+                    f"Growth/reinvestment stage (+{revenue_growth_pct:.1f}% revenue YoY despite depressed GAAP EPS): "
+                    f"anchored on normalized {norm_ps:.1f}× sales (${target:.2f}/sh) instead of an 8× distressed P/E floor."
+                )
+
+        # Stage 2: Mature blue-chip / defensive mega-cap floor ($100B+ with
+        # positive revenue growth shouldn't be priced at an 8× liquidation P/E).
+        elif (
+            market_cap is not None
+            and market_cap >= 100_000_000_000.0
+            and eps_growth_pct < 10.0
+            and fair_pe < 16.0
+            and revenue_growth_pct is not None
+            and revenue_growth_pct >= 2.0
+        ):
+            blue_chip_target = ttm_eps_diluted * 16.0
+            if blue_chip_target > target:
+                target = blue_chip_target
+                fair_pe = 16.0
+                stage_notes.append(
+                    f"Mature mega-cap stage (+{revenue_growth_pct:.1f}% revenue YoY): "
+                    f"durable scale supports a 16.0× defensive earnings floor instead of 8.0×."
+                )
+
+        # Stage 3: Multi-pillar fundamental floor (balance-sheet book value,
+        # free cash flow, and revenue scale) so profitable, solvent companies
+        # never receive below-liquidation targets on a temporary EPS dip.
+        if eps_growth_pct < 5.0 and (has_context or fcf_per_share is not None):
+            floor_candidates: list[tuple[float, str]] = []
+            if book_value_per_share is not None and book_value_per_share > 0:
+                floor_candidates.append((book_value_per_share, f"1.0× book equity (${book_value_per_share:.2f}/sh)"))
+            if eps_growth_pct < 0 and fcf_per_share is not None and fcf_per_share > ttm_eps_diluted * 1.5:
+                floor_candidates.append((fcf_per_share * 14.0, f"14.0× FCF (${fcf_per_share:.2f}/sh)"))
+            if has_context and rev_per_share is not None and current_pe > 50.0:
+                floor_candidates.append((rev_per_share * 1.25, f"1.25× revenue scale (${rev_per_share:.2f}/sh)"))
+
+            if floor_candidates:
+                best_val, best_label = max(floor_candidates, key=lambda x: x[0])
+                capped_floor = min(best_val, current_price * 0.85)
+                if capped_floor > target:
+                    target = capped_floor
+                    stage_notes.append(
+                        f"Multi-pillar fundamental floor applied using {best_label} "
+                        f"so depressed GAAP EPS (${ttm_eps_diluted:.2f}) does not imply below-asset value."
                     )
+
+        # Stage 4: High-multiple / optionality honesty context
+        if has_context and current_pe > 80.0:
+            stage_notes.append(
+                f"Optionality context: at {current_pe:.0f}× trailing GAAP earnings, the market is pricing "
+                f"future growth or platform optionality beyond what trailing SEC filings alone can quantify."
+            )
+
         upside = (target - current_price) / current_price * 100.0
         signal = _signal_for_upside(upside)
         guardrail_note = _guardrail_note(
@@ -925,8 +995,8 @@ def compute_valuation(
             reasoning.append(guardrail_note)
         if rate_note is not None:
             reasoning.append(rate_note)
-        if fcf_floor_note is not None:
-            reasoning.append(fcf_floor_note)
+        for sn in stage_notes:
+            reasoning.append(sn)
         return ValuationSignal(
             ticker=ticker,
             current_price=current_price,
