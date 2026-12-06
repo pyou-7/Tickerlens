@@ -9,6 +9,7 @@ from tickerlens.models.base import Base
 import tickerlens.models.company  # noqa: F401
 import tickerlens.models.quarterly_financial  # noqa: F401
 import tickerlens.models.valuation_history  # noqa: F401
+import tickerlens.models.watchlist  # noqa: F401
 
 
 def get_engine(url: str | None = None) -> Engine:

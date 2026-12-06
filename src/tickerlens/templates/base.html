@@ -240,6 +240,7 @@
         {% set nav_path = request.url.path if request is defined and request.url is defined else '' %}
         <div class="hidden sm:flex items-center gap-1">
           <a href="/" class="px-2.5 py-1 rounded-lg text-[13px] font-medium transition {% if nav_path == '/' %}text-[#181817] dark:text-[#F4F3EE] bg-stone-200/60 dark:bg-white/[0.08]{% else %}text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">Home</a>
+          <a href="/compare" class="px-2.5 py-1 rounded-lg text-[13px] font-medium transition {% if '/vs/' in nav_path %}text-[#181817] dark:text-[#F4F3EE] bg-stone-200/60 dark:bg-white/[0.08]{% else %}text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">Compare</a>
           <a href="/calendar" class="px-2.5 py-1 rounded-lg text-[13px] font-medium transition {% if nav_path.startswith('/calendar') %}text-[#181817] dark:text-[#F4F3EE] bg-stone-200/60 dark:bg-white/[0.08]{% else %}text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]{% endif %}">Calendar</a>
         </div>
       </div>
@@ -300,20 +301,25 @@
   <!-- Mobile Bottom Tab Bar -->
   <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6]/95 dark:bg-[#161615]/95 backdrop-blur-xl print:hidden"
        style="padding-bottom: env(safe-area-inset-bottom, 0px);" aria-label="Mobile navigation">
-    <div class="grid grid-cols-3 h-14 text-[11px] font-medium">
+    <div class="grid grid-cols-4 h-14 text-[10px] font-medium">
       <a href="/" onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
-         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path == '/' %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
+         class="flex flex-col items-center justify-center gap-0.5 active:scale-95 transition {% if nav_path == '/' %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span>Home</span>
       </a>
       <button type="button"
               onclick="if(window.triggerHaptic)window.triggerHaptic('light'); const el = document.getElementById('ticker-input') || document.getElementById('nav-search-input'); if(el){ el.focus(); el.scrollIntoView({behavior:'smooth', block:'center'}); } else { window.location.href='/'; }"
-              class="flex flex-col items-center justify-center gap-0.5 text-stone-400 dark:text-stone-500 active:text-[#181817] dark:active:text-[#F4F3EE] transition cursor-pointer">
+              class="flex flex-col items-center justify-center gap-0.5 text-stone-400 dark:text-stone-500 active:text-[#181817] dark:active:text-[#F4F3EE] active:scale-95 transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <span>Search</span>
       </button>
+      <a href="/compare" onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
+         class="flex flex-col items-center justify-center gap-0.5 active:scale-95 transition {% if '/vs/' in nav_path %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        <span>Compare</span>
+      </a>
       <a href="/calendar" onclick="if(window.triggerHaptic)window.triggerHaptic('light')"
-         class="flex flex-col items-center justify-center gap-0.5 transition {% if nav_path.startswith('/calendar') %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
+         class="flex flex-col items-center justify-center gap-0.5 active:scale-95 transition {% if nav_path.startswith('/calendar') %}text-[#181817] dark:text-[#F4F3EE]{% else %}text-stone-400 dark:text-stone-500{% endif %}">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         <span>Calendar</span>
       </a>

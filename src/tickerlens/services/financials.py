@@ -878,6 +878,28 @@ class WatchlistRow(BaseModel):
     signal: str | None  # current valuation signal; None when not computable
     note: str | None = None  # personal reminder; None when unset
     tags: list[str] = []  # free-form tags; [] when untagged
+    target_price: float | None = None  # personal buy-zone target entry price
+    upside_pct: float | None = None  # model implied upside (%)
+    revenue_trend: list[float] = []  # recent quarterly revenues (oldest -> newest)
+
+    @property
+    def in_buy_zone(self) -> bool:
+        return (
+            self.target_price is not None
+            and self.target_price > 0
+            and self.last_price is not None
+            and self.last_price <= self.target_price
+        )
+
+    @property
+    def pct_from_target(self) -> float | None:
+        if (
+            self.target_price is None
+            or self.target_price <= 0
+            or self.last_price is None
+        ):
+            return None
+        return ((self.last_price - self.target_price) / self.target_price) * 100.0
 
 
 class PopularStock(BaseModel):
@@ -940,6 +962,12 @@ class VsCompany(BaseModel):
     # ingested its figures yet, so the side shows the prior quarter. None when
     # nothing is pending. Wired from DetailContext in _vs_company.
     pending_filing_note: str | None = None
+    # Fundamental health factor scores (0-100) for Head-to-Head scorecard.
+    composite_score: int | None = None
+    growth_score: int | None = None
+    profitability_score: int | None = None
+    solvency_score: int | None = None
+    valuation_score: int | None = None
 
 
 class CompanyVs(BaseModel):
@@ -969,6 +997,12 @@ class CompanyOverview(BaseModel):
     # feed hasn't ingested its figures yet, so the page still shows the prior
     # quarter. None when nothing is pending.
     pending_filing_note: str | None = None
+    # Fundamental health factor scores (0-100) for Head-to-Head scorecard.
+    composite_score: int | None = None
+    growth_score: int | None = None
+    profitability_score: int | None = None
+    solvency_score: int | None = None
+    valuation_score: int | None = None
 
 
 class PeriodData(BaseModel):
@@ -1072,6 +1106,12 @@ class DetailContext(BaseModel):
     # figures yet, so the page still shows the prior quarter. None when nothing
     # is pending.
     pending_filing_note: str | None = None
+    # Fundamental health factor scores (0-100) for Head-to-Head scorecard.
+    composite_score: int | None = None
+    growth_score: int | None = None
+    profitability_score: int | None = None
+    solvency_score: int | None = None
+    valuation_score: int | None = None
 
 
 class MetricDelta(BaseModel):
@@ -1104,7 +1144,13 @@ class CompareContext(BaseModel):
     cik: str
     name: str
     ticker: str | None
-    pending_filing_note: str | None = None  # batch 56: amber honesty note, same as overview/detail
+    pending_filing_note: str | None = None
+    # Fundamental health factor scores (0-100) for Head-to-Head scorecard.
+    composite_score: int | None = None
+    growth_score: int | None = None
+    profitability_score: int | None = None
+    solvency_score: int | None = None
+    valuation_score: int | None = None  # batch 56: amber honesty note, same as overview/detail
     sector: str | None
     last_price: float | None
     market_cap: float | None
@@ -2355,24 +2401,95 @@ class FinancialsService:
             if session is None and self._session is None:
                 db.close()
 
-    def get_watchlist(self, session: Session | None = None) -> list[WatchlistRow]:
-        """Pinned companies, most recently added first, with live signals."""
+    def get_watchlist_target(
+        self, ticker: str, session: Session | None = None
+    ) -> float | None:
+        """The personal buy-zone target entry price on a watched company."""
+        cik = _resolve_cik(self.edgar_client, ticker)
         db = session or self._session or get_session()
         try:
-            rows = (
-                db.execute(
-                    select(WatchlistEntry, Company)
-                    .join(Company, Company.cik == WatchlistEntry.cik)
-                    .order_by(WatchlistEntry.added_at.desc())
-                )
-                .all()
+            entry = db.get(WatchlistEntry, cik)
+            return entry.target_price if entry is not None else None
+        finally:
+            if session is None and self._session is None:
+                db.close()
+
+    def set_watchlist_target(
+        self,
+        ticker: str,
+        target_price: float | None,
+        session: Session | None = None,
+    ) -> float | None:
+        """Save (or clear, when None/<=0) the personal buy-zone target price."""
+        cik = _resolve_cik(self.edgar_client, ticker)
+        db = session or self._session or get_session()
+        try:
+            entry = db.get(WatchlistEntry, cik)
+            if entry is None:
+                raise CompanyNotFoundError(f"{ticker} is not on the watchlist")
+            if target_price is not None and target_price > 0:
+                entry.target_price = round(float(target_price), 2)
+            else:
+                entry.target_price = None
+            db.commit()
+            return entry.target_price
+        finally:
+            if session is None and self._session is None:
+                db.close()
+
+    @staticmethod
+    def _recent_revenue_trends(
+        ciks: list[str], db: Session, max_points: int = 8
+    ) -> dict[str, list[float]]:
+        """Batch-load recent quarterly revenues (oldest -> newest) for sparklines."""
+        if not ciks:
+            return {}
+        q_rows = db.execute(
+            select(
+                QuarterlyFinancial.cik,
+                QuarterlyFinancial.period_end,
+                QuarterlyFinancial.revenue,
             )
+            .where(
+                QuarterlyFinancial.cik.in_(ciks),
+                QuarterlyFinancial.revenue.is_not(None),
+            )
+            .order_by(QuarterlyFinancial.cik, QuarterlyFinancial.period_end.asc())
+        ).all()
+        trends: dict[str, list[float]] = {}
+        for cik, _period_end, rev in q_rows:
+            if rev is not None:
+                trends.setdefault(cik, []).append(float(rev))
+        return {k: v[-max_points:] for k, v in trends.items() if len(v) >= 2}
+
+    def get_watchlist(self, session: Session | None = None) -> list[WatchlistRow]:
+        """Pinned companies, most recently added first, with live signals."""
+        from sqlalchemy.exc import OperationalError
+        from tickerlens.models.database import ensure_schema
+
+        db = session or self._session or get_session()
+        try:
+            stmt = (
+                select(WatchlistEntry, Company)
+                .join(Company, Company.cik == WatchlistEntry.cik)
+                .order_by(WatchlistEntry.added_at.desc())
+            )
+            try:
+                rows = db.execute(stmt).all()
+            except OperationalError:
+                db.rollback()
+                ensure_schema(db.get_bind())
+                rows = db.execute(stmt).all()
+            trends = self._recent_revenue_trends([e.cik for e, _ in rows], db)
             result: list[WatchlistRow] = []
             for entry, company in rows:
                 try:
-                    signal = self.get_valuation(company.ticker or entry.cik, session=db).signal
+                    val = self.get_valuation(company.ticker or entry.cik, session=db)
+                    signal = val.signal
+                    upside_pct = val.upside_pct
                 except CompanyNotFoundError:
                     signal = None
+                    upside_pct = None
                 live_quote = peeked_quote(company.ticker) if company.ticker else None
                 effective_price = (
                     live_quote.last_price
@@ -2394,6 +2511,9 @@ class FinancialsService:
                         signal=signal,
                         note=entry.note,
                         tags=_split_tags(entry.tags),
+                        target_price=entry.target_price,
+                        upside_pct=upside_pct,
+                        revenue_trend=trends.get(entry.cik, []),
                     )
                 )
             return result
@@ -2414,6 +2534,7 @@ class FinancialsService:
                 .all()
             )
             comp_map = {c.ticker.upper(): c for c in comps if c.ticker}
+            trends = self._recent_revenue_trends([c.cik for c in comps], db)
             result: list[WatchlistRow] = []
             for t in benchmark_tickers:
                 if t in comp_map:
@@ -2421,8 +2542,10 @@ class FinancialsService:
                     try:
                         val = self.get_valuation(c.ticker, session=db)
                         signal = val.signal
+                        upside_pct = val.upside_pct
                     except Exception:
                         signal = None
+                        upside_pct = None
                     live_quote = peeked_quote(c.ticker)
                     effective_price = (
                         live_quote.last_price
@@ -2444,6 +2567,8 @@ class FinancialsService:
                             signal=signal,
                             note=None,
                             tags=[],
+                            upside_pct=upside_pct,
+                            revenue_trend=trends.get(c.cik, []),
                         )
                     )
             return result
@@ -2496,6 +2621,10 @@ class FinancialsService:
         """Build one side of a cross-company comparison from stored data."""
         detail = self.get_detail(ticker, session=db)
         val = self.get_valuation(ticker, session=db)
+        try:
+            ai = self.get_ai_analysis(ticker, session=db)
+        except Exception:
+            ai = None
         return VsCompany(
             ticker=detail.ticker or ticker.upper(),
             name=detail.name,
@@ -2508,6 +2637,11 @@ class FinancialsService:
             signal=val.signal,
             upside_pct=val.upside_pct,
             pending_filing_note=detail.pending_filing_note,  # batch 57
+            composite_score=ai.composite_score if ai else None,
+            growth_score=ai.growth_score if ai else None,
+            profitability_score=ai.profitability_score if ai else None,
+            solvency_score=ai.solvency_score if ai else None,
+            valuation_score=ai.valuation_score if ai else None,
         )
 
     def get_company_vs(

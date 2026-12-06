@@ -1,0 +1,35 @@
+{# Personal Buy-Zone Target Entry Price. HTMX swaps this partial in place. #}
+{% set _price = last_price if last_price is defined else (overview.last_price if overview is defined else none) %}
+{% set _in_zone = target_price is not none and target_price > 0 and _price is not none and _price <= target_price %}
+<div id="watch-target" class="space-y-1.5">
+  {% if target_price is not none %}
+  <div class="flex items-center justify-between gap-2 text-xs">
+    <span class="text-stone-500 dark:text-stone-400">
+      Buy target <span class="font-mono font-semibold text-[#181817] dark:text-[#F4F3EE]">${{ "%.2f"|format(target_price) }}</span>
+    </span>
+    {% if _in_zone %}
+      <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
+        In Buy Zone
+      </span>
+    {% elif _price is not none and target_price > 0 %}
+      {% set pct_above = ((_price - target_price) / target_price) * 100 %}
+      <span class="text-[11px] font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+        {{ "+%.1f"|format(pct_above) }}% above
+      </span>
+    {% endif %}
+  </div>
+  {% endif %}
+  <form method="post" action="/company/{{ ticker }}/watch/target"
+        hx-post="/company/{{ ticker }}/watch/target" hx-target="#watch-target" hx-swap="outerHTML"
+        class="flex gap-1.5">
+    <input type="number" name="target_price" step="0.01" min="0"
+           value="{{ '%.2f'|format(target_price) if target_price is not none else '' }}"
+           placeholder="Target buy price ($)…"
+           aria-label="Buy zone target entry price"
+           class="min-w-0 flex-1 rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 dark:placeholder-stone-500 font-mono text-xs px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-stone-400" />
+    <button type="submit"
+            class="shrink-0 rounded-lg border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-white/[0.08] px-2.5 py-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">
+      Set
+    </button>
+  </form>
+</div>

@@ -21,10 +21,39 @@
   {%- endif -%}
 {%- endmacro %}
 
+{% macro company_logo(ticker) -%}
+<span class="icon-float relative w-7 h-7 rounded-lg bg-white dark:bg-[#252522] border border-stone-200/70 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+  <img src="https://financialmodelingprep.com/image-stock/{{ ticker }}.png"
+       alt="" loading="lazy"
+       class="w-4.5 h-4.5 object-contain"
+       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+  <span style="display:none" class="w-full h-full bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[10px] font-semibold items-center justify-center">
+    {{ ticker[:2] }}
+  </span>
+</span>
+{%- endmacro %}
+
+{% macro rev_sparkline(points) -%}
+  {%- if points and points | length >= 2 -%}
+    {%- set lo = points | min -%}
+    {%- set hi = points | max -%}
+    {%- set span = hi - lo -%}
+    {%- set n = points | length -%}
+    {%- set rising = points[-1] >= points[0] -%}
+    {%- set stroke = "stroke-emerald-600/80 dark:stroke-emerald-400/80" if rising else "stroke-rose-600/80 dark:stroke-rose-400/80" -%}
+    <svg width="56" height="18" viewBox="0 0 56 18" class="shrink-0 overflow-visible" aria-hidden="true">
+      <title>Quarterly revenue trend ({{ n }}Q)</title>
+      <polyline fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="{{ stroke }}"
+        points="{% for v in points %}{% set x = (loop.index0 / (n - 1)) * 52 + 2 %}{% set y = 15 - (((v - lo) / span) * 12) if span > 0 else 9 %}{{ '%.1f'|format(x) }},{{ '%.1f'|format(y) }}{% if not loop.last %} {% endif %}{% endfor %}" />
+    </svg>
+  {%- endif -%}
+{%- endmacro %}
+
 <div id="watchlist-section" x-data="{
   searchQuery: '',
   selectedTag: '',
-  matches(ticker, name, note, tagsStr) {
+  filterMode: 'all',
+  matches(ticker, name, note, tagsStr, signal, upside, inBuyZone) {
     const q = this.searchQuery.trim().toLowerCase();
     if (q) {
       const haystack = (ticker + ' ' + name + ' ' + (note || '')).toLowerCase();
@@ -33,6 +62,13 @@
     if (this.selectedTag) {
       const tags = (tagsStr || '').toLowerCase().split(',').map(s => s.trim());
       if (!tags.includes(this.selectedTag.toLowerCase())) return false;
+    }
+    if (this.filterMode === 'buy_zone') {
+      if (!inBuyZone) return false;
+    } else if (this.filterMode === 'buy_signal') {
+      if (signal !== 'Strong Buy' && signal !== 'Buy') return false;
+    } else if (this.filterMode === 'undervalued') {
+      if (upside === null || upside < 10) return false;
     }
     return true;
   }
@@ -65,36 +101,48 @@
     </div>
 
     {% set all_tags = [] %}
+    {% set has_targets = [] %}
     {% for item in watchlist %}
+      {% if item.target_price is not none %}{% set _ = has_targets.append(1) %}{% endif %}
       {% if item.tags %}
         {% for t in item.tags %}
           {% if t not in all_tags %}{% set _ = all_tags.append(t) %}{% endif %}
         {% endfor %}
       {% endif %}
     {% endfor %}
-    {% if all_tags %}
+
+    <!-- Decision Filter Pill Bar -->
     <div class="flex items-center gap-1.5 flex-wrap">
-      <button type="button" @click="selectedTag = ''"
-              :class="selectedTag === '' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+      <button type="button" @click="filterMode = 'all'; selectedTag = ''"
+              :class="(filterMode === 'all' && selectedTag === '') ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
               class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">All</button>
+      {% if has_targets %}
+      <button type="button" @click="filterMode = (filterMode === 'buy_zone' ? 'all' : 'buy_zone')"
+              :class="filterMode === 'buy_zone' ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">In Buy Zone</button>
+      {% endif %}
+      <button type="button" @click="filterMode = (filterMode === 'buy_signal' ? 'all' : 'buy_signal')"
+              :class="filterMode === 'buy_signal' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Buy Signals</button>
+      <button type="button" @click="filterMode = (filterMode === 'undervalued' ? 'all' : 'undervalued')"
+              :class="filterMode === 'undervalued' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued 10%+</button>
       {% for tag in all_tags %}
       <button type="button" @click="selectedTag = (selectedTag === '{{ tag }}' ? '' : '{{ tag }}')"
               :class="selectedTag === '{{ tag }}' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
               class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">#{{ tag }}</button>
       {% endfor %}
     </div>
-    {% endif %}
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       {% for row in watchlist %}
-      <div x-show="matches('{{ row.ticker }}', '{{ row.name | replace("'", "\\'") }}', '{{ (row.note or '') | replace("'", "\\'") }}', '{{ (row.tags or [])|join(',') }}')"
-           class="group tactile-card rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 hover:border-stone-400 dark:hover:border-white/25 flex flex-col justify-between gap-3">
+      <div x-data="{ editTarget: false }"
+           x-show="matches('{{ row.ticker }}', '{{ row.name | replace("'", "\\'") }}', '{{ (row.note or '') | replace("'", "\\'") }}', '{{ (row.tags or [])|join(',') }}', '{{ row.signal or '' }}', {{ row.upside_pct if row.upside_pct is not none else 'null' }}, {{ 'true' if row.in_buy_zone else 'false' }})"
+           class="group tactile-card rounded-2xl bg-white dark:bg-[#1E1E1C] border {{ 'border-emerald-300/80 dark:border-emerald-700/60' if row.in_buy_zone else 'border-stone-200/70 dark:border-white/[0.08]' }} p-4 hover:border-stone-400 dark:hover:border-white/25 flex flex-col justify-between gap-3">
         <div class="flex items-start justify-between gap-2">
           <a href="/company/{{ row.ticker }}" class="min-w-0 flex-1">
             <div class="flex items-center gap-2.5">
-              <span class="icon-float w-7 h-7 rounded-lg bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[10px] font-semibold flex items-center justify-center shrink-0">
-                {{ row.ticker[:2] }}
-              </span>
+              {{ company_logo(row.ticker) }}
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE]">{{ row.ticker }}</span>
@@ -104,15 +152,22 @@
               </div>
             </div>
           </a>
-          <form action="/company/{{ row.ticker }}/watch/remove?next=home" method="post" class="inline shrink-0"
-                hx-post="/company/{{ row.ticker }}/watch/remove?next=home" hx-target="#watchlist-section" hx-swap="outerHTML">
-            <button type="submit" title="Remove {{ row.ticker }}"
-                    class="text-stone-300 hover:text-stone-700 dark:text-stone-600 dark:hover:text-stone-300 text-xs px-1 transition cursor-pointer">✕</button>
-          </form>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" @click="editTarget = !editTarget"
+                    title="Set buy target"
+                    class="text-[11px] text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] px-1.5 py-0.5 rounded-md hover:bg-stone-100 dark:hover:bg-white/[0.06] transition cursor-pointer">
+              Target
+            </button>
+            <form action="/company/{{ row.ticker }}/watch/remove?next=home" method="post" class="inline shrink-0"
+                  hx-post="/company/{{ row.ticker }}/watch/remove?next=home" hx-target="#watchlist-section" hx-swap="outerHTML">
+              <button type="submit" title="Remove {{ row.ticker }}"
+                      class="text-stone-300 hover:text-stone-700 dark:text-stone-600 dark:hover:text-stone-300 text-xs px-1 transition cursor-pointer">✕</button>
+            </form>
+          </div>
         </div>
 
-        <div class="flex items-baseline justify-between gap-2">
-          <div class="flex items-baseline gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-baseline gap-2 min-w-0">
             {% if row.last_price is not none %}
               <span class="text-xl font-semibold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">${{ "%.2f"|format(row.last_price) }}</span>
             {% endif %}
@@ -120,8 +175,45 @@
               <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono tabular-nums">{{ fmt_cap(row.market_cap) }}</span>
             {% endif %}
           </div>
-          {{ signal_pill(row.signal) }}
+          <div class="flex items-center gap-2 shrink-0">
+            {{ rev_sparkline(row.revenue_trend) }}
+            {{ signal_pill(row.signal) }}
+          </div>
         </div>
+
+        <!-- Personal Buy Zone Status (only shown when target is set) -->
+        {% if row.target_price is not none %}
+        <div class="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-stone-100 dark:border-white/[0.06]">
+          <span class="text-stone-500 dark:text-stone-400 font-mono tabular-nums">
+            Target ${{ "%.2f"|format(row.target_price) }}
+          </span>
+          {% if row.in_buy_zone %}
+            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
+              In Buy Zone
+            </span>
+          {% elif row.pct_from_target is not none %}
+            <span class="font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+              {{ "+%.1f"|format(row.pct_from_target) }}% above
+            </span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Inline Quick Target Editor (collapsed by default) -->
+        <form x-show="editTarget" x-cloak
+              method="post" action="/company/{{ row.ticker }}/watch/target?next=home"
+              hx-post="/company/{{ row.ticker }}/watch/target?next=home" hx-target="#watchlist-section" hx-swap="outerHTML"
+              class="flex items-center gap-1.5 pt-2 border-t border-stone-100 dark:border-white/[0.06]">
+          <input type="number" name="target_price" step="0.01" min="0"
+                 value="{{ '%.2f'|format(row.target_price) if row.target_price is not none else '' }}"
+                 placeholder="Buy target ($)…"
+                 aria-label="Buy target for {{ row.ticker }}"
+                 class="min-w-0 flex-1 rounded-lg bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/80 dark:border-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-mono text-xs px-2 py-1 focus:outline-none focus:border-stone-400" />
+          <button type="submit"
+                  class="rounded-lg bg-[#181817] dark:bg-[#F4F3EE] text-[#FAF9F6] dark:text-[#161615] px-2.5 py-1 text-[11px] font-medium cursor-pointer">
+            Save
+          </button>
+        </form>
 
         {% if row.note or row.tags %}
         <div class="pt-2.5 border-t border-stone-100 dark:border-white/[0.06] space-y-1.5">
@@ -143,21 +235,30 @@
     </div>
 
   {% else %}
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
       <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Market leaders</h2>
-      <span class="text-xs text-stone-400 dark:text-stone-500">Pin any company to build your watchlist</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" @click="filterMode = 'all'"
+                :class="filterMode === 'all' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">All</button>
+        <button type="button" @click="filterMode = (filterMode === 'buy_signal' ? 'all' : 'buy_signal')"
+                :class="filterMode === 'buy_signal' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Buy Signals</button>
+        <button type="button" @click="filterMode = (filterMode === 'undervalued' ? 'all' : 'undervalued')"
+                :class="filterMode === 'undervalued' ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' : 'text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400'"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer">Undervalued 10%+</button>
+      </div>
     </div>
 
     {% if benchmarks %}
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {% for row in benchmarks %}
-        <div class="group tactile-card rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 hover:border-stone-400 dark:hover:border-white/25 flex flex-col justify-between gap-3">
+        <div x-show="matches('{{ row.ticker }}', '{{ row.name | replace("'", "\\'") }}', '', '', '{{ row.signal or '' }}', {{ row.upside_pct if row.upside_pct is not none else 'null' }}, false)"
+             class="group tactile-card rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-4 hover:border-stone-400 dark:hover:border-white/25 flex flex-col justify-between gap-3">
           <div class="flex items-start justify-between gap-2">
             <a href="/company/{{ row.ticker }}" class="min-w-0 flex-1">
               <div class="flex items-center gap-2.5">
-                <span class="icon-float w-7 h-7 rounded-lg bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[10px] font-semibold flex items-center justify-center shrink-0">
-                  {{ row.ticker[:2] }}
-                </span>
+                {{ company_logo(row.ticker) }}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE]">{{ row.ticker }}</span>
@@ -169,13 +270,14 @@
             </a>
             <form action="/company/{{ row.ticker }}/watch?next=home" method="post" class="inline shrink-0"
                   hx-post="/company/{{ row.ticker }}/watch?next=home" hx-target="#watchlist-section" hx-swap="outerHTML">
-              <button type="submit" title="Pin {{ row.ticker }}"
-                      class="px-2 py-0.5 rounded-full border border-stone-200/80 dark:border-white/[0.1] hover:bg-[#181817] hover:text-[#FAF9F6] dark:hover:bg-[#F4F3EE] dark:hover:text-[#161615] text-stone-500 dark:text-stone-400 text-[11px] font-medium transition cursor-pointer">+ Pin</button>
+              <button type="submit" title="Pin {{ row.ticker }} to watchlist"
+                      class="rounded-full border border-stone-200/80 dark:border-white/[0.1] px-2.5 py-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] hover:border-stone-400 transition cursor-pointer">
+                + Watch
+              </button>
             </form>
           </div>
-
-          <div class="flex items-baseline justify-between gap-2">
-            <div class="flex items-baseline gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-2 min-w-0">
               {% if row.last_price is not none %}
                 <span class="text-xl font-semibold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">${{ "%.2f"|format(row.last_price) }}</span>
               {% endif %}
@@ -183,14 +285,13 @@
                 <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono tabular-nums">{{ fmt_cap(row.market_cap) }}</span>
               {% endif %}
             </div>
-            {{ signal_pill(row.signal) }}
+            <div class="flex items-center gap-2 shrink-0">
+              {{ rev_sparkline(row.revenue_trend) }}
+              {{ signal_pill(row.signal) }}
+            </div>
           </div>
         </div>
         {% endfor %}
-      </div>
-    {% else %}
-      <div class="rounded-2xl border border-dashed border-stone-200 dark:border-white/[0.1] p-8 text-center">
-        <p class="text-xs text-stone-500 dark:text-stone-400">Search any ticker above to view fundamentals and build your watchlist.</p>
       </div>
     {% endif %}
   {% endif %}

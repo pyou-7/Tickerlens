@@ -1,0 +1,180 @@
+"""Hermetic tests for Buy Zone targets, revenue sparklines, Head-to-Head scorecard, and nav."""
+
+from __future__ import annotations
+
+import datetime as dt
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from tickerlens.main import app
+from tickerlens.models.base import Base
+from tickerlens.models.company import Company
+from tickerlens.models.quarterly_financial import QuarterlyFinancial
+from tickerlens.routes import company as company_routes
+from tickerlens.services.financials import FinancialsService, WatchlistRow
+
+
+@pytest.fixture
+def isolated_env(monkeypatch):
+    """In-memory SQLite DB with two seeded companies (AAPL, MSFT) and quarterly financials."""
+    monkeypatch.delenv("TICKERLENS_PASSCODE", raising=False)
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    SessionLocal = sessionmaker(bind=engine)
+    session = SessionLocal()
+
+    aapl = Company(
+        cik="0000320193",
+        ticker="AAPL",
+        name="Apple Inc.",
+        last_price=190.0,
+        market_cap=2_900_000_000_000.0,
+    )
+    msft = Company(
+        cik="0000789019",
+        ticker="MSFT",
+        name="Microsoft Corp.",
+        last_price=420.0,
+        market_cap=3_100_000_000_000.0,
+    )
+    session.add_all([aapl, msft])
+
+    # Seed 4 quarters each so valuation, AI analysis, and sparklines compute cleanly.
+    for i in range(4):
+        end_date = dt.date(2025, 3 * (i + 1), 28)
+        session.add(
+            QuarterlyFinancial(
+                cik="0000320193",
+                fiscal_year=2025,
+                fiscal_period=f"Q{i + 1}",
+                period_end=end_date,
+                revenue=90_000_000_000.0 + i * 4_000_000_000.0,
+                net_income=24_000_000_000.0 + i * 1_000_000_000.0,
+                eps_diluted=1.55 + i * 0.08,
+                free_cash_flow=25_500_000_000.0,
+                total_assets=350_000_000_000.0,
+                total_liabilities=280_000_000_000.0,
+                total_equity=70_000_000_000.0,
+                cash_and_equivalents=60_000_000_000.0,
+            )
+        )
+        session.add(
+            QuarterlyFinancial(
+                cik="0000789019",
+                fiscal_year=2025,
+                fiscal_period=f"Q{i + 1}",
+                period_end=end_date,
+                revenue=62_000_000_000.0 + i * 3_500_000_000.0,
+                net_income=22_000_000_000.0 + i * 1_200_000_000.0,
+                eps_diluted=2.95 + i * 0.15,
+                free_cash_flow=19_000_000_000.0,
+                total_assets=510_000_000_000.0,
+                total_liabilities=240_000_000_000.0,
+                total_equity=270_000_000_000.0,
+                cash_and_equivalents=75_000_000_000.0,
+            )
+        )
+    session.commit()
+
+    svc = FinancialsService(session=session)
+    cik_map = {"AAPL": "0000320193", "MSFT": "0000789019"}
+    with (
+        patch.object(company_routes, "_svc", svc),
+        patch("tickerlens.services.financials._resolve_cik", side_effect=lambda _client, t: cik_map[t.upper()]),
+        patch.object(svc, "refresh_company_quote", return_value=None),
+        patch.object(svc, "refresh_financials_if_stale", return_value=None),
+        patch("tickerlens.services.financials.peeked_quote", return_value=None),
+    ):
+        yield svc, TestClient(app)
+
+    session.close()
+
+
+def test_watchlist_row_buy_zone_properties():
+    in_zone = WatchlistRow(
+        cik="0000320193",
+        ticker="AAPL",
+        name="Apple",
+        last_price=185.0,
+        market_cap=2.8e12,
+        signal="Buy",
+        target_price=190.0,
+    )
+    assert in_zone.in_buy_zone is True
+    assert in_zone.pct_from_target is not None and in_zone.pct_from_target < 0
+
+    above = WatchlistRow(
+        cik="0000320193",
+        ticker="AAPL",
+        name="Apple",
+        last_price=210.0,
+        market_cap=3.1e12,
+        signal="Hold",
+        target_price=200.0,
+    )
+    assert above.in_buy_zone is False
+    assert pytest.approx(above.pct_from_target, rel=1e-3) == 5.0
+
+
+def test_buy_zone_target_route_and_sparkline(isolated_env):
+    svc, client = isolated_env
+    svc.watch_ticker("AAPL")
+
+    # Setting target above current price ($190) puts AAPL In Buy Zone
+    resp = client.post(
+        "/company/AAPL/watch/target",
+        data={"target_price": "200.00"},
+        headers={"HX-Request": "true"},
+    )
+    assert resp.status_code == 200
+    assert "In Buy Zone" in resp.text
+    assert "$200.00" in resp.text
+
+    # Watchlist includes target_price and 4-quarter revenue sparkline
+    rows = svc.get_watchlist()
+    assert len(rows) == 1
+    assert rows[0].target_price == 200.0
+    assert rows[0].in_buy_zone is True
+    assert len(rows[0].revenue_trend) == 4
+
+    # Homepage renders In Buy Zone pill, filter bar, company logo, and SVG sparkline
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "In Buy Zone" in home.text
+    assert "Buy Signals" in home.text
+    assert "Undervalued 10%+" in home.text
+    assert "<polyline" in home.text
+    assert "financialmodelingprep.com/image-stock/AAPL.png" in home.text
+
+    # Clearing target price removes it
+    clear = client.post(
+        "/company/AAPL/watch/target",
+        data={"target_price": ""},
+        headers={"HX-Request": "true"},
+    )
+    assert clear.status_code == 200
+    assert svc.get_watchlist_target("AAPL") is None
+
+
+def test_vs_page_renders_head_to_head_scorecard(isolated_env):
+    _svc, client = isolated_env
+    resp = client.get("/company/AAPL/vs/MSFT")
+    assert resp.status_code == 200
+    assert "Head-to-Head Scorecard" in resp.text
+    assert "Growth" in resp.text
+    assert "Margins &amp; Profitability" in resp.text or "Margins & Profitability" in resp.text
+    assert "Balance Sheet" in resp.text
+    assert "Valuation" in resp.text
+    assert "financialmodelingprep.com/image-stock/AAPL.png" in resp.text
+    assert "financialmodelingprep.com/image-stock/MSFT.png" in resp.text
+    # Mobile & desktop Compare nav present
+    assert 'href="/compare"' in resp.text

@@ -71,12 +71,24 @@
 </nav>
 
 <!-- Header with Inline Ticker Switcher -->
-<div class="mb-6 pb-5 border-b border-stone-200/70 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="mb-6 pb-5 border-b border-stone-200/70 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4 animate-rise">
   <div>
-    <div class="flex items-center gap-2.5 mb-1 flex-wrap">
-      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.a.ticker }}</h1>
-      <span class="text-stone-400 dark:text-stone-600 text-xl font-light">vs</span>
-      <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.b.ticker }}</h1>
+    <div class="flex items-center gap-3 mb-1.5 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="relative w-8 h-8 rounded-lg bg-white dark:bg-[#252522] border border-stone-200/80 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+          <img src="https://financialmodelingprep.com/image-stock/{{ vs.a.ticker }}.png" alt="{{ vs.a.ticker }}" loading="lazy" class="w-5 h-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span style="display:none" class="w-full h-full items-center justify-center font-mono text-[11px] font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ vs.a.ticker[:2] }}</span>
+        </span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.a.ticker }}</h1>
+      </div>
+      <span class="text-stone-400 dark:text-stone-600 text-lg font-light">vs</span>
+      <div class="flex items-center gap-2">
+        <span class="relative w-8 h-8 rounded-lg bg-white dark:bg-[#252522] border border-stone-200/80 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+          <img src="https://financialmodelingprep.com/image-stock/{{ vs.b.ticker }}.png" alt="{{ vs.b.ticker }}" loading="lazy" class="w-5 h-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span style="display:none" class="w-full h-full items-center justify-center font-mono text-[11px] font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ vs.b.ticker[:2] }}</span>
+        </span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] font-mono tracking-tight">{{ vs.b.ticker }}</h1>
+      </div>
     </div>
     <p class="text-stone-500 dark:text-stone-400 text-xs sm:text-sm">{{ vs.a.name }} · {{ vs.b.name }} — latest reported quarter side by side.</p>
   </div>
@@ -107,8 +119,60 @@
 </div>
 {% endif %}
 
+<!-- Head-to-Head Scorecard -->
+{% if vs.a.composite_score is not none and vs.b.composite_score is not none %}
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 sm:p-6 mb-6 space-y-5 animate-rise animate-rise-delay-1"
+     x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 100)">
+  <div class="flex items-baseline justify-between gap-3 flex-wrap">
+    <div>
+      <div class="text-[11px] font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Head-to-Head Scorecard</div>
+      <div class="text-base sm:text-lg font-serif text-[#181817] dark:text-[#F4F3EE] mt-0.5">
+        {% if vs.a.composite_score > vs.b.composite_score %}
+          <span class="font-mono font-semibold">{{ vs.a.ticker }}</span> leads on fundamentals ({{ vs.a.composite_score }} vs {{ vs.b.composite_score }})
+        {% elif vs.b.composite_score > vs.a.composite_score %}
+          <span class="font-mono font-semibold">{{ vs.b.ticker }}</span> leads on fundamentals ({{ vs.b.composite_score }} vs {{ vs.a.composite_score }})
+        {% else %}
+          Evenly matched on fundamentals ({{ vs.a.composite_score }} vs {{ vs.b.composite_score }})
+        {% endif %}
+      </div>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-mono">
+      <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold">{{ vs.a.ticker }} {{ vs.a.composite_score }}</span>
+      <span class="text-stone-300 dark:text-stone-600">/</span>
+      <span class="text-stone-500 dark:text-stone-400 font-semibold">{{ vs.b.ticker }} {{ vs.b.composite_score }}</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {% for label, a_sc, b_sc in [
+      ("Growth", vs.a.growth_score, vs.b.growth_score),
+      ("Margins & Profitability", vs.a.profitability_score, vs.b.profitability_score),
+      ("Balance Sheet", vs.a.solvency_score, vs.b.solvency_score),
+      ("Valuation", vs.a.valuation_score, vs.b.valuation_score),
+    ] %}
+    {% if a_sc is not none and b_sc is not none %}
+      {% set total = (a_sc + b_sc) if (a_sc + b_sc) > 0 else 1 %}
+      {% set a_pct = ((a_sc / total) * 100) | round(1) %}
+      <div class="p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-mono font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if a_sc > b_sc else 'text-stone-500 dark:text-stone-400' }}">{{ vs.a.ticker }} {{ a_sc }}</span>
+          <span class="text-[11px] font-medium text-stone-500 dark:text-stone-400">{{ label }}</span>
+          <span class="font-mono font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if b_sc > a_sc else 'text-stone-500 dark:text-stone-400' }}">{{ b_sc }} {{ vs.b.ticker }}</span>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden flex gap-0.5">
+          <div class="h-full rounded-l-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if a_sc >= b_sc else 'bg-stone-400/70 dark:bg-stone-600' }}"
+               :style="ready ? 'width: {{ a_pct }}%' : 'width: 50%'"></div>
+          <div class="h-full flex-1 rounded-r-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if b_sc > a_sc else 'bg-stone-300/80 dark:bg-white/[0.15]' }}"></div>
+        </div>
+      </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
 <!-- Comparison table -->
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs animate-rise animate-rise-delay-2">
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>

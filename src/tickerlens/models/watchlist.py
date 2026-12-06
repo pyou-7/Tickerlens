@@ -1,6 +1,6 @@
 import datetime as dt
 
-from sqlalchemy import String, DateTime, Text
+from sqlalchemy import Float, String, DateTime, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tickerlens.models.base import Base
@@ -18,3 +18,5 @@ class WatchlistEntry(Base):
     # Free-form tags, comma-separated (e.g. "dividend, ai"). Normalized at
     # write time: max 5 tags, 20 chars each (PRD §4.6, tags slice).
     tags: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    # Optional personal buy-zone target entry price (USD).
+    target_price: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)

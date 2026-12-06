@@ -59,6 +59,12 @@ def home(request: Request) -> HTMLResponse:
     )
 
 
+@router.get("/compare", response_class=RedirectResponse)
+def compare_shortcut() -> RedirectResponse:
+    """Quick shortcut to the Head-to-Head comparison workspace."""
+    return RedirectResponse(url="/company/AAPL/vs/MSFT", status_code=302)
+
+
 @router.get("/calendar", response_class=HTMLResponse)
 def earnings_calendar(
     request: Request,
@@ -121,6 +127,7 @@ def company_overview(request: Request, ticker: str) -> HTMLResponse:
             "watching": _svc.is_watching(ticker),
             "note": _svc.get_watchlist_note(ticker),
             "tags": _svc.get_watchlist_tags(ticker),
+            "target_price": _svc.get_watchlist_target(ticker),
             "also_trades_as": _svc.get_sibling_tickers(ticker),
             "peers": _svc.get_peers(ticker),
             "ai_analysis": _svc.get_ai_analysis(ticker),
@@ -240,6 +247,53 @@ async def save_watch_tags(request: Request, ticker: str):
             context={"ticker": ticker, "tags": saved},
         )
     return RedirectResponse(url=f"/company/{ticker}", status_code=303)
+
+
+@router.post("/company/{ticker}/watch/target", response_class=HTMLResponse)
+async def save_watch_target(request: Request, ticker: str):
+    """Save (or clear) the personal buy-zone target entry price on a watched stock."""
+    from urllib.parse import parse_qs
+
+    ticker = ticker.upper()
+    body = (await request.body()).decode("utf-8", "replace")
+    raw = parse_qs(body, keep_blank_values=True).get("target_price", [""])[0].strip()
+    parsed: float | None = None
+    if raw:
+        try:
+            parsed = float(raw.lstrip("$").replace(",", ""))
+        except ValueError:
+            parsed = None
+    try:
+        saved = _svc.set_watchlist_target(ticker, parsed)
+    except CompanyNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    from_home = request.query_params.get("next") == "home"
+    if request.headers.get("HX-Request"):
+        if from_home:
+            return templates.TemplateResponse(
+                request=request,
+                name="partials/watchlist.html",
+                context={
+                    "watchlist": _svc.get_watchlist(),
+                    "benchmarks": _svc.get_benchmarks(),
+                },
+            )
+        try:
+            last_price = _svc.get_overview(ticker).last_price
+        except Exception:
+            last_price = None
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/watch_target.html",
+            context={
+                "ticker": ticker,
+                "target_price": saved,
+                "last_price": last_price,
+            },
+        )
+    return RedirectResponse(
+        url="/" if from_home else f"/company/{ticker}", status_code=303
+    )
 
 
 @router.post("/watchlist/refresh", response_class=HTMLResponse)
@@ -641,6 +695,7 @@ def refresh_company(request: Request, ticker: str) -> HTMLResponse:
             "watching": _svc.is_watching(ticker),
             "note": _svc.get_watchlist_note(ticker),
             "tags": _svc.get_watchlist_tags(ticker),
+            "target_price": _svc.get_watchlist_target(ticker),
             "also_trades_as": _svc.get_sibling_tickers(ticker),
             "peers": _svc.get_peers(ticker),
             "ai_analysis": _svc.get_ai_analysis(ticker),
