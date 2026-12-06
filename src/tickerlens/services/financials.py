@@ -2138,6 +2138,7 @@ class FinancialsService:
             return compute_valuation(
                 ticker=ticker.upper(),
                 current_price=effective_price,
+                sic=company.sic,
                 ttm_eps_diluted=ttm.eps_diluted,
                 eps_growth_pct=growth_pct,
                 ttm_revenue=ttm.revenue,

@@ -164,14 +164,16 @@
         {% endif %}
       </div>
 
-      <!-- Animated Minimal Valuation Track -->
+      <!-- Animated Minimal Valuation Track (radiates from center Fair Value) -->
       {% set upside = valuation.upside_pct or 0 %}
       {% set pointer_pos = (50 + (upside * 1.33)) %}
       {% if pointer_pos < 6 %}{% set pointer_pos = 6 %}{% elif pointer_pos > 94 %}{% set pointer_pos = 94 %}{% endif %}
       <div class="space-y-1.5 pt-1" x-data="{ pos: 50 }" x-init="setTimeout(() => pos = {{ '%.1f'|format(pointer_pos) }}, 80)">
         <div class="relative pt-1.5 pb-0.5">
-          <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.1] overflow-hidden">
-            <div class="h-full bg-[#181817]/20 dark:bg-[#F4F3EE]/25 transition-all duration-700 ease-out" :style="'width: ' + pos + '%'"></div>
+          <div class="relative h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.1] overflow-hidden">
+            <div class="absolute top-0 bottom-0 left-1/2 w-px bg-stone-400/70 dark:bg-stone-500/70"></div>
+            <div class="absolute top-0 bottom-0 rounded-full transition-all duration-700 ease-out {{ 'bg-emerald-500/70 dark:bg-emerald-400/60' if upside >= 0 else 'bg-rose-500/70 dark:bg-rose-400/60' }}"
+                 :style="`left: ${Math.min(50, pos)}%; width: ${Math.abs(pos - 50)}%`"></div>
           </div>
           <div class="absolute top-0.5 -translate-x-1/2 pointer-events-none transition-all duration-700 ease-out" :style="'left: ' + pos + '%'">
             <div class="w-3.5 h-3.5 rounded-full bg-[#181817] dark:bg-[#F4F3EE] border-2 border-white dark:border-[#1E1E1C] shadow-xs"></div>

@@ -159,10 +159,27 @@ def _signal_for_upside(upside_pct: float) -> str:
     return "Strong Sell"
 
 
+def _sector_pe_cap(sic: str | None) -> tuple[float | None, str | None]:
+    """Structural fair P/E cap for mature/cyclical sectors (utilities, energy/mining)."""
+    if not sic:
+        return None, None
+    try:
+        code = int(str(sic).strip())
+    except (TypeError, ValueError):
+        return None, None
+    if 4900 <= code <= 4949:
+        return 18.0, "Regulated utilities typically trade at 12–18× earnings, so fair P/E is capped at 18.0×."
+    if (1000 <= code <= 1499) or code == 2911:
+        return 15.0, "Cyclical energy and resource businesses typically trade at 8–15× earnings, so fair P/E is capped at 15.0×."
+    return None, None
+
+
 def _fair_pe_for_growth(
-    growth_pct: float, ten_year_yield_pct: float | None
+    growth_pct: float,
+    ten_year_yield_pct: float | None,
+    sic: str | None = None,
 ) -> tuple[float, str | None]:
-    """PEG-implied fair P/E for a growth rate, with the batch-12 rate guardrail.
+    """PEG-implied fair P/E for a growth rate, with rate & sector guardrails.
 
     Shared by the primary (earnings) path and the sales fallback so both
     value the same growth curve (batch 26).
@@ -177,6 +194,10 @@ def _fair_pe_for_growth(
     if fair_pe > max_pe_by_yield:
         fair_pe = max_pe_by_yield
         rate_note = _rate_guardrail_note(yld, max_pe_by_yield)
+    sec_cap, sec_note = _sector_pe_cap(sic)
+    if sec_cap is not None and fair_pe > sec_cap:
+        fair_pe = sec_cap
+        rate_note = sec_note
     return fair_pe, rate_note
 
 
@@ -307,6 +328,7 @@ def compute_valuation(
     ffo_growth_pct: float | None = None,
     ffo_growth_is_fallback: bool = False,
     ffo_quarters: list[tuple[str, float]] | None = None,
+    sic: str | None = None,
 ) -> ValuationSignal:
     """Compute the valuation signal from TTM financials and a market price.
 
@@ -766,9 +788,26 @@ def compute_valuation(
         and not hyper_growth
     ):
         raw_pe = PEG_TARGET * _clamp(eps_growth_pct, _MIN_GROWTH_PCT, _MAX_GROWTH_PCT)
-        fair_pe, rate_note = _fair_pe_for_growth(eps_growth_pct, ten_year_yield_pct)
+        fair_pe, rate_note = _fair_pe_for_growth(eps_growth_pct, ten_year_yield_pct, sic=sic)
         target = ttm_eps_diluted * fair_pe
         current_pe = current_price / ttm_eps_diluted
+        fcf_floor_note: str | None = None
+        if (
+            eps_growth_pct < 0
+            and ttm_free_cash_flow is not None
+            and ttm_free_cash_flow > 0
+            and shares_outstanding is not None
+            and shares_outstanding > 0
+        ):
+            fcf_per_share = ttm_free_cash_flow / shares_outstanding
+            if fcf_per_share > ttm_eps_diluted * 1.5:
+                fcf_target = fcf_per_share * 14.0
+                if fcf_target > target:
+                    target = fcf_target
+                    fcf_floor_note = (
+                        f"TTM FCF/share (${fcf_per_share:.2f}) significantly exceeds depressed GAAP EPS "
+                        f"(${ttm_eps_diluted:.2f}), so floor value is anchored at 14.0× FCF."
+                    )
         upside = (target - current_price) / current_price * 100.0
         signal = _signal_for_upside(upside)
         guardrail_note = _guardrail_note(
@@ -882,6 +921,8 @@ def compute_valuation(
             reasoning.append(guardrail_note)
         if rate_note is not None:
             reasoning.append(rate_note)
+        if fcf_floor_note is not None:
+            reasoning.append(fcf_floor_note)
         return ValuationSignal(
             ticker=ticker,
             current_price=current_price,
@@ -934,9 +975,23 @@ def compute_valuation(
                 ],
             )
         fair_pe_curve, sales_rate_note = _fair_pe_for_growth(
-            revenue_growth_pct, ten_year_yield_pct
+            revenue_growth_pct, ten_year_yield_pct, sic=sic
         )
-        raw_ps = fair_pe_curve * ttm_net_margin
+        effective_margin = ttm_net_margin
+        margin_label = f"TTM net margin {ttm_net_margin * 100:.1f}%"
+        if (
+            ttm_net_margin < 0.05
+            and ttm_free_cash_flow is not None
+            and ttm_free_cash_flow > 0
+        ):
+            fcf_margin = ttm_free_cash_flow / ttm_revenue
+            if fcf_margin > ttm_net_margin:
+                effective_margin = min(fcf_margin, 0.30)
+                margin_label = (
+                    f"TTM FCF margin {effective_margin * 100:.1f}% "
+                    f"(GAAP net margin {ttm_net_margin * 100:.1f}%)"
+                )
+        raw_ps = fair_pe_curve * effective_margin
         fair_ps = min(raw_ps, _MAX_PS)
         target = ttm_revenue * fair_ps / shares_outstanding
         current_ps = current_price * shares_outstanding / ttm_revenue
@@ -947,20 +1002,15 @@ def compute_valuation(
             raw_ps, 0.0, _MAX_PS, "P/S",
         )
         if raw_ps > _MAX_PS:
-            # Batch 45: same honesty class as the PEG-path cap fix — the
-            # margin×P/E identity implies raw_ps, the 10x cap produces
-            # fair_ps. Say so instead of claiming the identity implies the
-            # capped number (V rendered "implies a fair P/S of 10.0×" when
-            # 51.7% × 21.6× = 11.2×).
             ps_line = (
-                f"TTM net margin {ttm_net_margin * 100:.1f}% × fair P/E "
+                f"{margin_label} × fair P/E "
                 f"{fair_pe_curve:.1f}× implies a fair P/S of {raw_ps:.1f}× — "
                 f"above the {_MAX_PS:.0f}× cap, so valued at {fair_ps:.1f}× "
                 f"instead (current P/S is {current_ps:.1f}×)."
             )
         else:
             ps_line = (
-                f"TTM net margin {ttm_net_margin * 100:.1f}% × fair P/E {fair_pe_curve:.1f}× "
+                f"{margin_label} × fair P/E {fair_pe_curve:.1f}× "
                 f"implies a fair P/S of {fair_ps:.1f}× (current P/S is {current_ps:.1f}×)."
             )
         sales_confidence = "Medium" if confidence == "High" else confidence

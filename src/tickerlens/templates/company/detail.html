@@ -25,9 +25,17 @@
 {% block content %}
 
 <!-- Company header -->
-<div class="flex flex-col md:flex-row items-start justify-between gap-4 mb-5">
+<div class="flex flex-col md:flex-row items-start justify-between gap-4 mb-5 animate-rise">
   <div class="space-y-1.5">
-    <div class="flex items-center gap-2.5 flex-wrap">
+    <div class="flex items-center gap-3 flex-wrap">
+      {% if ctx.ticker %}
+      <span class="relative w-9 h-9 rounded-xl bg-white dark:bg-[#252522] border border-stone-200/80 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+        <img src="https://financialmodelingprep.com/image-stock/{{ ctx.ticker }}.png"
+             alt="{{ ctx.ticker }}" loading="lazy" class="w-6 h-6 object-contain"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <span style="display:none" class="w-full h-full items-center justify-center font-mono text-xs font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ ctx.ticker[:2] }}</span>
+      </span>
+      {% endif %}
       <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ ctx.name }}</h1>
       {% if ctx.ticker %}
         <span class="rounded-lg bg-stone-100 dark:bg-white/[0.06] border border-stone-200/80 dark:border-white/[0.1] text-[#181817] dark:text-[#F4F3EE] font-mono font-bold text-xs px-2 py-0.5">
@@ -283,26 +291,32 @@
     var revenueB = revenue.map(function(v) { return v === null ? null : v / 1e9; });
 
     var isDark = document.documentElement.classList.contains('dark');
-    var darkBg  = isDark ? '#0e1017' : '#ffffff';
-    var gridCol = isDark ? 'rgba(255, 255, 255, 0.07)' : '#f1f5f9';
-    var textCol = isDark ? '#94a3b8' : '#475569';
+    var gridCol = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(24, 24, 23, 0.07)';
+    var textCol = isDark ? '#A8A29E' : '#78716C';
+    var revCol  = isDark ? '#F4F3EE' : '#181817';
+    var revFill = isDark ? 'rgba(244, 243, 238, 0.06)' : 'rgba(24, 24, 23, 0.045)';
+    var epsCol  = isDark ? '#34D399' : '#059669';
+    var hoverBg = isDark ? '#262624' : '#FAF9F6';
+    var hoverBd = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(24,24,23,0.14)';
 
     var traceRevenue = {
       x: labels, y: revenueB, name: 'Revenue ($B)',
       type: 'scatter', mode: 'lines+markers',
-      line: { color: '#6366f1', width: 2.5, shape: 'spline' },
-      marker: { size: 6, color: '#6366f1' },
+      fill: window.currentChartMode !== 'eps' ? 'tozeroy' : 'none',
+      fillcolor: revFill,
+      line: { color: revCol, width: 2.25, shape: 'spline', smoothing: 0.8 },
+      marker: { size: 5.5, color: revCol, line: { color: isDark ? '#1E1E1C' : '#ffffff', width: 1.5 } },
       connectgaps: false, yaxis: 'y',
-      hovertemplate: 'Revenue: $%{y:.2f}B<extra></extra>',
+      hovertemplate: 'Revenue  <b>$%{y:.2f}B</b><extra></extra>',
     };
     var traceEPS = {
       x: labels, y: eps, name: 'EPS Diluted ($)',
       type: 'scatter', mode: 'lines+markers',
-      line: { color: '#10b981', width: 2.5, shape: 'spline' },
-      marker: { size: 6, color: '#10b981' },
+      line: { color: epsCol, width: 2.25, shape: 'spline', smoothing: 0.8 },
+      marker: { size: 5.5, color: epsCol, line: { color: isDark ? '#1E1E1C' : '#ffffff', width: 1.5 } },
       connectgaps: false,
       yaxis: window.currentChartMode === 'both' ? 'y2' : 'y',
-      hovertemplate: 'EPS: $%{y:.2f}<extra></extra>',
+      hovertemplate: 'EPS  <b>$%{y:.2f}</b><extra></extra>',
     };
 
     var traces = [];
@@ -315,29 +329,34 @@
     }
 
     var layout = {
-      paper_bgcolor: darkBg, plot_bgcolor: darkBg,
-      margin: { t: 25, r: window.currentChartMode === 'both' ? 60 : 30, b: 60, l: 60 },
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      margin: { t: 16, r: window.currentChartMode === 'both' ? 54 : 20, b: 52, l: 54 },
       hovermode: 'x unified',
+      hoverlabel: {
+        bgcolor: hoverBg,
+        bordercolor: hoverBd,
+        font: { color: revCol, size: 11, family: '"JetBrains Mono", Inter, monospace' },
+      },
       font: { color: textCol, size: 11, family: 'Inter, system-ui, sans-serif' },
-      legend: { orientation: 'h', x: 0, y: -0.28, font: { color: textCol } },
-      xaxis: { tickangle: -30, gridcolor: gridCol, linecolor: gridCol, tickfont: { size: 10 } },
+      legend: { orientation: 'h', x: 0, y: -0.24, font: { color: textCol, size: 11 } },
+      xaxis: { showgrid: false, zeroline: false, linecolor: gridCol, tickangle: -25, tickfont: { size: 10, family: '"JetBrains Mono", monospace' } },
       yaxis: {
         title: {
           text: window.currentChartMode === 'eps' ? 'EPS ($)' : 'Revenue ($B)',
-          font: { color: window.currentChartMode === 'eps' ? '#10b981' : '#6366f1', size: 11 }
+          font: { color: window.currentChartMode === 'eps' ? epsCol : textCol, size: 10 }
         },
-        gridcolor: gridCol, linecolor: gridCol,
+        gridcolor: gridCol, zeroline: false, showline: false,
         tickprefix: '$',
         ticksuffix: window.currentChartMode === 'eps' ? '' : 'B',
-        tickfont: { size: 10 },
+        tickfont: { size: 10, family: '"JetBrains Mono", monospace' },
       },
     };
 
     if (window.currentChartMode === 'both') {
       layout.yaxis2 = {
-        title: { text: 'EPS ($)', font: { color: '#10b981', size: 11 } },
-        overlaying: 'y', side: 'right', showgrid: false,
-        tickprefix: '$', tickfont: { size: 10 },
+        title: { text: 'EPS ($)', font: { color: epsCol, size: 10 } },
+        overlaying: 'y', side: 'right', showgrid: false, zeroline: false, showline: false,
+        tickprefix: '$', tickfont: { size: 10, family: '"JetBrains Mono", monospace' },
       };
     }
 

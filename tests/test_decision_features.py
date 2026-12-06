@@ -234,3 +234,51 @@ def test_universe_price_refresh_updates_rankings(isolated_env):
         assert resp.status_code == 200
         assert "$205.50" in resp.text
         assert "$410.25" in resp.text
+
+
+def test_valuation_model_sector_caps_and_fcf_anchoring():
+    from tickerlens.services.valuation import compute_valuation
+
+    # Regulated electric utility (SIC 4911) capped at 18x P/E even on 25% bounce
+    util = compute_valuation(
+        ticker="EIX",
+        current_price=65.0,
+        ttm_eps_diluted=5.0,
+        eps_growth_pct=25.0,
+        ttm_revenue=18e9,
+        revenue_growth_pct=5.0,
+        shares_outstanding=385e6,
+        sic="4911",
+    )
+    assert util.fair_multiple == 18.0
+    assert util.target_price == 90.0
+
+    # Oil & gas refiner (SIC 2911) capped at 15x P/E
+    energy = compute_valuation(
+        ticker="MPC",
+        current_price=150.0,
+        ttm_eps_diluted=12.0,
+        eps_growth_pct=20.0,
+        ttm_revenue=140e9,
+        revenue_growth_pct=10.0,
+        shares_outstanding=350e6,
+        sic="2911",
+    )
+    assert energy.fair_multiple == 15.0
+    assert energy.target_price == 180.0
+
+    # High-FCF SaaS with thin GAAP net margin (<5%) anchors on FCF margin instead of 0.8% GAAP
+    saas = compute_valuation(
+        ticker="CRWD",
+        current_price=250.0,
+        ttm_eps_diluted=0.20,
+        eps_growth_pct=65.0,  # hyper-growth routes to sales path
+        ttm_revenue=4e9,
+        revenue_growth_pct=25.0,
+        shares_outstanding=250e6,
+        ttm_net_income=32e6,  # 0.8% GAAP margin
+        ttm_free_cash_flow=1.1e9,  # 27.5% FCF margin
+    )
+    assert saas.method == "sales"
+    assert saas.target_price is not None and saas.target_price > 100.0
+    assert any("FCF margin" in r for r in saas.reasoning)
