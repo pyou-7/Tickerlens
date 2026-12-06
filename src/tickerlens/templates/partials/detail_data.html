@@ -126,7 +126,7 @@
       {% endif %}
     </h2>
     {% if ctx.current.qoq %}
-    <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs shadow-inner" role="group" aria-label="Change comparison mode">
+    <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs" role="group" aria-label="Change comparison mode">
       <button type="button" @click="changeMode = 'yoy'" :aria-pressed="changeMode === 'yoy'"
               class="px-3.5 py-1.5 rounded-lg transition font-medium cursor-pointer"
               :class="changeMode === 'yoy' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'">YoY</button>
@@ -192,7 +192,7 @@
       <span class="text-[10px] text-stone-400 dark:text-stone-500 font-mono">({{ ctx.chart_labels | length }} quarters)</span>
     </div>
     <!-- Interactive metric toggle -->
-    <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs shadow-inner"
+    <div class="flex rounded-xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-stone-100 dark:bg-[#161615] p-0.5 text-xs"
          x-data="{ mode: window.currentChartMode || 'both' }">
       <button type="button" @click="mode = 'both'; setChartMode('both')"
               :class="mode === 'both' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'"

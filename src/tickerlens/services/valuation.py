@@ -169,6 +169,8 @@ def _sector_pe_cap(sic: str | None) -> tuple[float | None, str | None]:
         return None, None
     if 4900 <= code <= 4949:
         return 18.0, "Regulated utilities typically trade at 12–18× earnings, so fair P/E is capped at 18.0×."
+    if 6200 <= code <= 6299:
+        return 16.0, "Brokerages and investment banks typically trade at 10–16× earnings, so fair P/E is capped at 16.0×."
     if (1000 <= code <= 1499) or code == 2911:
         return 15.0, "Cyclical energy and resource businesses typically trade at 8–15× earnings, so fair P/E is capped at 15.0×."
     return None, None
@@ -801,12 +803,14 @@ def compute_valuation(
         ):
             fcf_per_share = ttm_free_cash_flow / shares_outstanding
             if fcf_per_share > ttm_eps_diluted * 1.5:
-                fcf_target = fcf_per_share * 14.0
+                # Floor protects against extreme depressed-EPS crash targets
+                # without turning a declining-earnings company into a Buy.
+                fcf_target = min(fcf_per_share * 14.0, current_price * 0.85)
                 if fcf_target > target:
                     target = fcf_target
                     fcf_floor_note = (
                         f"TTM FCF/share (${fcf_per_share:.2f}) significantly exceeds depressed GAAP EPS "
-                        f"(${ttm_eps_diluted:.2f}), so floor value is anchored at 14.0× FCF."
+                        f"(${ttm_eps_diluted:.2f}), so downside floor is anchored to cash flow."
                     )
         upside = (target - current_price) / current_price * 100.0
         signal = _signal_for_upside(upside)
@@ -979,17 +983,21 @@ def compute_valuation(
         )
         effective_margin = ttm_net_margin
         margin_label = f"TTM net margin {ttm_net_margin * 100:.1f}%"
-        if (
-            ttm_net_margin < 0.05
-            and ttm_free_cash_flow is not None
-            and ttm_free_cash_flow > 0
-        ):
+        if ttm_free_cash_flow is not None and ttm_free_cash_flow > 0:
             fcf_margin = ttm_free_cash_flow / ttm_revenue
-            if fcf_margin > ttm_net_margin:
+            if ttm_net_margin < 0.12 and fcf_margin > ttm_net_margin * 1.5:
+                # High-FCF software/growth company with thin GAAP net margin
                 effective_margin = min(fcf_margin, 0.30)
                 margin_label = (
                     f"TTM FCF margin {effective_margin * 100:.1f}% "
                     f"(GAAP net margin {ttm_net_margin * 100:.1f}%)"
+                )
+            elif ttm_net_margin > 0.15 and ttm_net_margin > fcf_margin * 2.0:
+                # GAAP net margin inflated by one-time non-cash/divestiture gains
+                effective_margin = fcf_margin
+                margin_label = (
+                    f"TTM FCF margin {effective_margin * 100:.1f}% "
+                    f"(GAAP net margin {ttm_net_margin * 100:.1f}% exceeds cash flow)"
                 )
         raw_ps = fair_pe_curve * effective_margin
         fair_ps = min(raw_ps, _MAX_PS)
