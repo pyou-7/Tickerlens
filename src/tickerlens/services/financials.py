@@ -2818,6 +2818,99 @@ class FinancialsService:
             if session is None and self._session is None:
                 db.close()
 
+    def refresh_universe_prices(self, session: Session | None = None) -> int:
+        """Batch-refresh live market prices for every stored company (~10s total).
+
+        Updates ``Company.last_price`` (and scales ``Company.market_cap``
+        proportionally so implied share counts stay consistent), seeds the
+        in-memory quote cache, and invalidates the Rankings cache. Never raises.
+        """
+        import time
+        from tickerlens.data.yahoo import (
+            QuoteSnapshot,
+            batch_fetch_prices,
+            seed_quote_cache,
+        )
+
+        db = session or self._session or get_session()
+        try:
+            comps = (
+                db.execute(select(Company).where(Company.ticker.is_not(None)))
+                .scalars()
+                .all()
+            )
+            if not comps:
+                return 0
+            tickers = [c.ticker for c in comps if c.ticker]
+            prices = batch_fetch_prices(tickers)
+            if not prices:
+                return 0
+            updated = 0
+            now_utc = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+            for c in comps:
+                if not c.ticker:
+                    continue
+                new_price = prices.get(c.ticker.upper())
+                if new_price is None or new_price <= 0:
+                    continue
+                old_price = c.last_price
+                new_mcap = c.market_cap
+                if old_price and old_price > 0 and c.market_cap and c.market_cap > 0:
+                    new_mcap = round(c.market_cap * (new_price / old_price), 0)
+                c.last_price = new_price
+                c.market_cap = new_mcap
+                c.updated_at = now_utc
+                seed_quote_cache(
+                    c.ticker,
+                    QuoteSnapshot(
+                        ticker=c.ticker,
+                        last_price=new_price,
+                        market_cap=new_mcap,
+                        currency="USD",
+                    ),
+                )
+                updated += 1
+            if updated:
+                db.commit()
+                self._rankings_cache = None
+                self._universe_refreshed_at = time.monotonic()
+                self._universe_refreshed_utc = dt.datetime.now(dt.timezone.utc)
+            return updated
+        except Exception:
+            logger.warning("Universe price refresh failed", exc_info=True)
+            return 0
+        finally:
+            if session is None and self._session is None:
+                db.close()
+
+    def warm_universe_prices_async(self, ttl_seconds: float = 900.0) -> None:
+        """Kick off a non-blocking background batch price refresh if stale.
+
+        Guarded so at most one refresh runs at a time; skipped under pytest.
+        """
+        import os
+        import threading
+        import time
+
+        if os.environ.get("PYTEST_CURRENT_TEST"):
+            return
+        last = getattr(self, "_universe_refreshed_at", None)
+        if last is not None and (time.monotonic() - last) < ttl_seconds:
+            return
+        if getattr(self, "_universe_refreshing", False):
+            return
+        self._universe_refreshing = True
+
+        def _worker() -> None:
+            try:
+                self.refresh_universe_prices()
+            finally:
+                self._universe_refreshing = False
+
+        threading.Thread(
+            target=_worker, daemon=True, name="universe-price-warm"
+        ).start()
+
     # Fallback day-change percents for the popular bar, used only when a live
     # Yahoo quote is unavailable (network down, ticker delisted). These are a
     # static seed — the live cached value wins whenever one exists — so the

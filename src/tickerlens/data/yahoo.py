@@ -148,6 +148,11 @@ class QuoteCache:
             hit = self._quotes.get(_cache_key(ticker))
             return hit[1] if hit and self._fresh(hit[0]) else None
 
+    def seed_quote(self, ticker: str, snapshot: QuoteSnapshot) -> None:
+        """Insert a freshly fetched quote snapshot directly into the cache."""
+        with self._lock:
+            self._quotes[_cache_key(ticker)] = (self._clock(), snapshot)
+
     def get_quote(self, ticker: str) -> QuoteSnapshot:
         key = _cache_key(ticker)
         with self._lock:
@@ -288,3 +293,64 @@ def warm_quote_cache(tickers: list[str]) -> None:
         logger.warning("Could not start quote cache warmer", exc_info=True)
         with _quote_warm_lock:
             _quote_warming = False
+
+
+def seed_quote_cache(ticker: str, snapshot: QuoteSnapshot) -> None:
+    """Store a freshly fetched quote snapshot in the process-wide quote cache."""
+    _quote_cache.seed_quote(ticker, snapshot)
+
+
+def batch_fetch_prices(tickers: list[str]) -> dict[str, float]:
+    """Fetch latest market prices for many tickers in one batch Yahoo call.
+
+    Returns ``{UPPER_TICKER: price}`` for every ticker with a valid price.
+    Much faster than N serial ``.info`` calls (~10s for 300+ stocks). Never raises.
+    """
+    if not tickers:
+        return {}
+    sym_to_tickers: dict[str, list[str]] = {}
+    for t in tickers:
+        upper = t.upper().strip()
+        if not upper:
+            continue
+        sym_to_tickers.setdefault(yahoo_symbol(upper), []).append(upper)
+    syms = list(sym_to_tickers.keys())
+    if not syms:
+        return {}
+    try:
+        df = yf.download(
+            syms,
+            period="5d",
+            interval="1d",
+            progress=False,
+            threads=True,
+            auto_adjust=False,
+        )
+        if df is None or df.empty:
+            return {}
+        close = df["Close"]
+        results: dict[str, float] = {}
+        if len(syms) == 1:
+            series = close.iloc[:, 0] if hasattr(close, "columns") else close
+            series = series.dropna()
+            if not series.empty:
+                val = float(series.iloc[-1])
+                if val > 0:
+                    for orig in sym_to_tickers[syms[0]]:
+                        results[orig] = round(val, 2)
+        else:
+            latest = close.ffill().iloc[-1]
+            for sym, orig_list in sym_to_tickers.items():
+                if sym in latest.index:
+                    raw = latest[sym]
+                    try:
+                        val = float(raw)
+                    except (TypeError, ValueError):
+                        continue
+                    if val == val and val > 0:  # not NaN and positive
+                        for orig in orig_list:
+                            results[orig] = round(val, 2)
+        return results
+    except Exception:
+        logger.warning("Batch Yahoo price fetch failed", exc_info=True)
+        return {}

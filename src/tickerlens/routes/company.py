@@ -74,8 +74,10 @@ def rankings_page(
     sector: str | None = None,
 ) -> HTMLResponse:
     """Cross-market Valuation & Conviction Rankings with selectable lenses."""
+    _svc.warm_universe_prices_async()
     clean_sector = (sector or "").strip() or None
     stocks, sectors, counts = _svc.get_rankings(lens=lens, sector=clean_sector)
+    refreshed_utc = getattr(_svc, "_universe_refreshed_utc", None)
     template = (
         "partials/rankings_table.html"
         if request.headers.get("HX-Request")
@@ -90,8 +92,29 @@ def rankings_page(
             "sector": clean_sector or "",
             "sectors": sectors,
             "counts": counts,
+            "prices_synced_at": refreshed_utc.strftime("%H:%M UTC") if refreshed_utc else None,
         },
     )
+
+
+@router.post("/rankings/refresh", response_class=HTMLResponse)
+def refresh_rankings_prices(
+    request: Request,
+    lens: Literal["undervalued", "overvalued", "quality", "growth", "margins", "all"] = "undervalued",
+    sector: str | None = None,
+):
+    """Synchronously refresh live market prices across all ranked companies."""
+    _svc.refresh_universe_prices()
+    clean_sector = (sector or "").strip() or None
+    if request.headers.get("HX-Request"):
+        stocks, _sectors, _counts = _svc.get_rankings(lens=lens, sector=clean_sector)
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/rankings_table.html",
+            context={"stocks": stocks, "lens": lens, "sector": clean_sector or ""},
+        )
+    qs = f"?lens={lens}" + (f"&sector={clean_sector}" if clean_sector else "")
+    return RedirectResponse(url=f"/rankings{qs}", status_code=303)
 
 
 @router.get("/compare", response_class=RedirectResponse)

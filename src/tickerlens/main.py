@@ -23,6 +23,7 @@ async def _lifespan(app: FastAPI):
     create_tables()
     ensure_schema()
     auth.warn_if_gate_off()
+    company._svc.warm_universe_prices_async()
     yield
 
 

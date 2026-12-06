@@ -217,3 +217,20 @@ def test_rankings_page_lenses_and_inline_watch(isolated_env):
     assert unwatch_resp.status_code == 200
     assert "+ Watch" in unwatch_resp.text
     assert svc.is_watching("MSFT") is False
+
+
+def test_universe_price_refresh_updates_rankings(isolated_env):
+    svc, client = isolated_env
+    with patch(
+        "tickerlens.data.yahoo.batch_fetch_prices",
+        return_value={"AAPL": 205.50, "MSFT": 410.25},
+    ):
+        updated = svc.refresh_universe_prices()
+        assert updated == 2
+        resp = client.post(
+            "/rankings/refresh?lens=all",
+            headers={"HX-Request": "true"},
+        )
+        assert resp.status_code == 200
+        assert "$205.50" in resp.text
+        assert "$410.25" in resp.text
