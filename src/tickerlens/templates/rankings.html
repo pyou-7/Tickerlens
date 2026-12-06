@@ -15,13 +15,15 @@
      x-data="{
        lens: '{{ lens }}',
        query: '',
+       highConfOnly: false,
        pinnedLens: localStorage.getItem('tickerlens_home_lens') || 'undervalued',
        pinLens(l) {
          this.pinnedLens = l;
          localStorage.setItem('tickerlens_home_lens', l);
          if (window.triggerHaptic) window.triggerHaptic('medium');
        },
-       matchesRow(ticker, name, sector) {
+       matchesRow(ticker, name, sector, confidence) {
+         if (this.highConfOnly && confidence !== 'high') return false;
          const q = this.query.trim().toLowerCase();
          if (!q) return true;
          return (ticker + ' ' + name + ' ' + sector).toLowerCase().includes(q);
@@ -85,6 +87,12 @@
     </div>
 
     <div class="flex items-center gap-2 flex-wrap">
+      <button type="button" @click="highConfOnly = !highConfOnly"
+              :class="highConfOnly ? 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615] border-transparent' : 'bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-white/[0.1] hover:border-stone-400'"
+              class="rounded-full border px-3 py-1.5 text-xs font-medium transition cursor-pointer"
+              title="Filter to high-confidence valuation signals only">
+        High confidence
+      </button>
       <div class="relative">
         <input type="text" x-model="query" placeholder="Filter ticker or name…"
                aria-label="Filter ranked stocks"

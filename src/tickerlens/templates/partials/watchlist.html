@@ -53,6 +53,13 @@
   searchQuery: '',
   selectedTag: '',
   filterMode: 'all',
+  sortBy: 'added',
+  cardOrder(idx, upside, mcap) {
+    if (this.sortBy === 'upside') return upside === null ? 999999 : Math.round(-upside * 10);
+    if (this.sortBy === 'downside') return upside === null ? 999999 : Math.round(upside * 10);
+    if (this.sortBy === 'mcap') return mcap === null ? 999999 : -Math.round(mcap / 1e9);
+    return idx;
+  },
   matches(ticker, name, note, tagsStr, signal, upside, inBuyZone) {
     const q = this.searchQuery.trim().toLowerCase();
     if (q) {
@@ -90,6 +97,16 @@
                  class="w-36 sm:w-44 rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.1] px-3 py-1 text-xs text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 focus:outline-none focus:border-stone-400" />
           <button x-show="searchQuery" @click="searchQuery = ''" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-[10px] cursor-pointer">✕</button>
         </div>
+        {% endif %}
+
+        {% if watchlist | length > 1 %}
+        <select x-model="sortBy" aria-label="Sort watchlist"
+                class="rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium text-stone-600 dark:text-stone-300 focus:outline-none focus:border-stone-400 cursor-pointer">
+          <option value="added">Sort: Added</option>
+          <option value="upside">Most Undervalued</option>
+          <option value="downside">Most Overvalued</option>
+          <option value="mcap">Market Cap</option>
+        </select>
         {% endif %}
 
         <form action="/watchlist/refresh" method="post" class="inline"
@@ -142,6 +159,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       {% for row in watchlist %}
       <div x-data="{ editTarget: false }"
+           :style="`order: ${cardOrder({{ loop.index0 }}, {{ row.upside_pct if row.upside_pct is not none else 'null' }}, {{ row.market_cap if row.market_cap is not none else 'null' }})}`"
            x-show="matches('{{ row.ticker }}', '{{ row.name | replace("'", "\\'") }}', '{{ (row.note or '') | replace("'", "\\'") }}', '{{ (row.tags or [])|join(',') }}', '{{ row.signal or '' }}', {{ row.upside_pct if row.upside_pct is not none else 'null' }}, {{ 'true' if row.in_buy_zone else 'false' }})"
            class="group tactile-card rounded-2xl bg-white dark:bg-[#1E1E1C] border {{ 'border-emerald-300/80 dark:border-emerald-700/60' if row.in_buy_zone else 'border-stone-200/70 dark:border-white/[0.08]' }} p-4 hover:border-stone-400 dark:hover:border-white/25 flex flex-col justify-between gap-3">
         <div class="flex items-start justify-between gap-2">

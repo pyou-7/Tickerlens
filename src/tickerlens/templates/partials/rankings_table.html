@@ -29,7 +29,7 @@
       </thead>
       <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
         {% for s in stocks %}
-        <tr x-show="matchesRow('{{ s.ticker }}', '{{ s.name | replace("'", "\\'") }}', '{{ (s.sector or '') | replace("'", "\\'") }}')"
+        <tr x-show="matchesRow('{{ s.ticker }}', '{{ s.name | replace("'", "\\'") }}', '{{ (s.sector or '') | replace("'", "\\'") }}', '{{ s.confidence or '' }}')"
             class="group hover:bg-[#FAF9F6] dark:hover:bg-white/[0.03] transition">
           <td class="pl-4 pr-2 py-3 font-mono text-xs text-stone-400 dark:text-stone-500 tabular-nums">
             {{ loop.index }}

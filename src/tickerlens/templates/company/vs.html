@@ -108,6 +108,18 @@
   </div>
 </div>
 
+<!-- Quick Matchup Presets -->
+<div class="flex items-center gap-1.5 flex-wrap mb-6 animate-rise">
+  <span class="text-[11px] text-stone-400 dark:text-stone-500 mr-1">Popular matchups:</span>
+  {% for p_a, p_b in [("AAPL", "MSFT"), ("NVDA", "AMD"), ("AMZN", "GOOGL"), ("META", "NFLX"), ("JPM", "GS")] %}
+    {% set active_pair = (vs.a.ticker == p_a and vs.b.ticker == p_b) or (vs.a.ticker == p_b and vs.b.ticker == p_a) %}
+    <a href="/company/{{ p_a }}/vs/{{ p_b }}"
+       class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium transition {{ 'bg-[#181817] text-[#FAF9F6] dark:bg-[#F4F3EE] dark:text-[#161615]' if active_pair else 'bg-white dark:bg-[#1E1E1C] text-stone-500 dark:text-stone-400 border border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]' }}">
+      {{ p_a }} vs {{ p_b }}
+    </a>
+  {% endfor %}
+</div>
+
 {% if vs.a.pending_filing_note or vs.b.pending_filing_note %}
 <div class="mb-6 space-y-2">
   {% if vs.a.pending_filing_note %}

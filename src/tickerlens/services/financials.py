@@ -913,6 +913,7 @@ class RankedStock(BaseModel):
     target_price: float | None = None
     upside_pct: float | None = None
     signal: str | None = None
+    confidence: str | None = None
     market_cap: float | None = None
     revenue_yoy_pct: float | None = None
     net_margin_pct: float | None = None
@@ -2636,6 +2637,8 @@ class FinancialsService:
                 if (live_quote and live_quote.last_price is not None)
                 else c.last_price
             )
+            if eff_price is None or eff_price <= 0:
+                continue
             eff_mcap = (
                 live_quote.market_cap
                 if (live_quote and live_quote.market_cap is not None)
@@ -2724,6 +2727,7 @@ class FinancialsService:
                     target_price=val.target_price if val else None,
                     upside_pct=round(upside, 1) if upside is not None else None,
                     signal=val.signal if val else None,
+                    confidence=val.confidence if val else None,
                     market_cap=eff_mcap,
                     revenue_yoy_pct=round(rev_yoy, 1) if rev_yoy is not None else None,
                     net_margin_pct=net_margin,
