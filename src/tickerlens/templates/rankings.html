@@ -115,6 +115,23 @@
     </div>
   </div>
 
+  <!-- Sector Valuation Pulse Strip -->
+  {% if sector_pulse %}
+  <div class="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 animate-rise animate-rise-delay-1">
+    <span class="text-[10px] font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500 shrink-0 pr-1">Sector median</span>
+    {% for sp in sector_pulse %}
+    <a href="/rankings?lens={{ lens }}{% if sector != sp.sector %}&sector={{ sp.sector | urlencode }}{% endif %}"
+       title="{{ sp.undervalued_count }} of {{ sp.total }} undervalued in {{ sp.sector }}"
+       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] shrink-0 transition border {{ 'bg-[#181817] text-[#FAF9F6] border-transparent dark:bg-[#F4F3EE] dark:text-[#161615]' if sector == sp.sector else 'bg-white dark:bg-[#1E1E1C] text-stone-600 dark:text-stone-300 border-stone-200/80 dark:border-white/[0.08] hover:border-stone-400' }}">
+      <span class="font-medium">{{ sp.sector }}</span>
+      <span class="font-mono font-semibold tabular-nums {{ 'opacity-90' if sector == sp.sector else ('text-emerald-700 dark:text-emerald-400' if sp.median_upside >= 0 else 'text-rose-700 dark:text-rose-400') }}">
+        {{ "%+.0f"|format(sp.median_upside) }}%
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <!-- Ranked Table -->
   <div class="animate-rise animate-rise-delay-2">
     {% include "partials/rankings_table.html" %}

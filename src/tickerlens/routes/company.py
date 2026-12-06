@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
 from tickerlens.data.xbrl import UnsupportedFilerError
@@ -83,6 +83,7 @@ def rankings_page(
         if request.headers.get("HX-Request")
         else "rankings.html"
     )
+    sector_pulse = [] if request.headers.get("HX-Request") else _svc.get_sector_pulse()
     return templates.TemplateResponse(
         request=request,
         name=template,
@@ -92,6 +93,7 @@ def rankings_page(
             "sector": clean_sector or "",
             "sectors": sectors,
             "counts": counts,
+            "sector_pulse": sector_pulse,
             "prices_synced_at": refreshed_utc.strftime("%H:%M UTC") if refreshed_utc else None,
         },
     )
@@ -149,6 +151,21 @@ def earnings_calendar(
             "events": events,
             "filter": filter,
         },
+    )
+
+
+@router.get("/company/{ticker}/price-history")
+def company_price_history(
+    ticker: str,
+    range: Literal["1m", "6m", "1y", "5y"] = "1y",
+) -> JSONResponse:
+    """TTL-cached historical price series for the Overview interactive price chart."""
+    from tickerlens.data.yahoo import get_price_history
+
+    pts = get_price_history(ticker.upper(), range_key=range)
+    return JSONResponse(
+        content={"ticker": ticker.upper(), "range": range, "points": pts},
+        headers={"Cache-Control": "public, max-age=300"},
     )
 
 

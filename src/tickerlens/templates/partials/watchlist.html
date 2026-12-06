@@ -85,9 +85,22 @@
 
   {% if watchlist %}
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Watchlist</h2>
         <span class="text-xs font-mono text-stone-400 dark:text-stone-500">{{ watchlist | length }}</span>
+        {% if watchlist | length >= 2 %}
+          {% set buy_cnt = watchlist | selectattr('signal', 'in', ['Strong Buy', 'Buy']) | list | length %}
+          {% set zone_cnt = watchlist | selectattr('in_buy_zone') | list | length %}
+          {% set ups = watchlist | selectattr('upside_pct', 'number') | map(attribute='upside_pct') | list %}
+          <span class="hidden sm:inline text-[11px] text-stone-400 dark:text-stone-500">
+            · {{ buy_cnt }} Buy
+            {% if zone_cnt > 0 %}· <span class="text-emerald-700 dark:text-emerald-400 font-medium">{{ zone_cnt }} In Buy Zone</span>{% endif %}
+            {% if ups %}
+              {% set avg_up = (ups | sum) / (ups | length) %}
+              · Avg <span class="font-mono font-medium {{ 'text-emerald-700 dark:text-emerald-400' if avg_up >= 0 else 'text-rose-700 dark:text-rose-400' }}">{{ "%+.1f"|format(avg_up) }}%</span>
+            {% endif %}
+          </span>
+        {% endif %}
       </div>
 
       <div class="flex items-center gap-2">

@@ -354,3 +354,58 @@ def batch_fetch_prices(tickers: list[str]) -> dict[str, float]:
     except Exception:
         logger.warning("Batch Yahoo price fetch failed", exc_info=True)
         return {}
+
+
+_history_cache_lock = threading.Lock()
+_history_cache: dict[tuple[str, str], tuple[float, list[dict[str, object]]]] = {}
+_HISTORY_TTL_SECONDS = 900.0
+_HISTORY_PERIOD_MAP: dict[str, tuple[str, str]] = {
+    "1m": ("1mo", "1d"),
+    "6m": ("6mo", "1d"),
+    "1y": ("1y", "1d"),
+    "5y": ("5y", "1wk"),
+}
+
+
+def get_price_history(ticker: str, range_key: str = "1y") -> list[dict[str, object]]:
+    """Return TTL-cached historical closing prices ``[{"d": "YYYY-MM-DD", "p": 123.45}, ...]``.
+
+    Supports ``1m``, ``6m``, ``1y``, ``5y``. Runs on the bounded Yahoo thread
+    pool with a timeout and never raises (returns ``[]`` on failure).
+    """
+    rk = range_key.lower() if range_key else "1y"
+    period, interval = _HISTORY_PERIOD_MAP.get(rk, ("1y", "1d"))
+    sym = yahoo_symbol(ticker)
+    cache_key = (sym, rk)
+    now = time.monotonic()
+    with _history_cache_lock:
+        hit = _history_cache.get(cache_key)
+        if hit is not None and (now - hit[0]) < _HISTORY_TTL_SECONDS:
+            return hit[1]
+
+    def _fetch() -> list[dict[str, object]]:
+        hist = yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=True)
+        if hist is None or hist.empty or "Close" not in hist.columns:
+            return []
+        series = hist["Close"].dropna()
+        pts: list[dict[str, object]] = []
+        for idx, val in series.items():
+            try:
+                price = round(float(val), 2)
+                if price > 0:
+                    pts.append({"d": idx.strftime("%Y-%m-%d"), "p": price})
+            except (TypeError, ValueError):
+                continue
+        return pts
+
+    try:
+        future = _yahoo_pool.submit(_fetch)
+        pts = future.result(timeout=_YAHOO_TIMEOUT_SECONDS)
+    except Exception:
+        logger.warning("Yahoo price history failed for %s (%s)", ticker, rk, exc_info=True)
+        return []
+
+    if pts:
+        with _history_cache_lock:
+            _history_cache[cache_key] = (time.monotonic(), pts)
+    return pts

@@ -2823,6 +2823,34 @@ class FinancialsService:
             if session is None and self._session is None:
                 db.close()
 
+    def get_sector_pulse(
+        self, session: Session | None = None
+    ) -> list[dict[str, object]]:
+        """Return per-sector median upside and undervalued count across tracked stocks."""
+        from statistics import median
+
+        all_stocks, _sectors, _counts = self.get_rankings(lens="all", session=session)
+        buckets: dict[str, list[float]] = {}
+        for s in all_stocks:
+            if s.sector and s.upside_pct is not None:
+                buckets.setdefault(s.sector, []).append(s.upside_pct)
+        pulse: list[dict[str, object]] = []
+        for sec, upsides in buckets.items():
+            if len(upsides) < 3:
+                continue
+            med = round(float(median(upsides)), 1)
+            under_n = sum(1 for u in upsides if u >= 10.0)
+            pulse.append(
+                {
+                    "sector": sec,
+                    "median_upside": med,
+                    "undervalued_count": under_n,
+                    "total": len(upsides),
+                }
+            )
+        pulse.sort(key=lambda r: float(r["median_upside"]), reverse=True)
+        return pulse[:8]
+
     def refresh_universe_prices(self, session: Session | None = None) -> int:
         """Batch-refresh live market prices for every stored company (~10s total).
 

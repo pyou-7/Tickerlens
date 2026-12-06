@@ -282,3 +282,32 @@ def test_valuation_model_sector_caps_and_fcf_anchoring():
     assert saas.method == "sales"
     assert saas.target_price is not None and saas.target_price > 100.0
     assert any("FCF margin" in r for r in saas.reasoning)
+
+
+def test_price_history_endpoint_and_overview_chart(isolated_env):
+    _svc, client = isolated_env
+    sample = [{"d": "2026-01-02", "p": 180.0}, {"d": "2026-12-04", "p": 190.0}]
+    with patch("tickerlens.data.yahoo.get_price_history", return_value=sample):
+        resp = client.get("/company/AAPL/price-history?range=1y")
+        assert resp.status_code == 200
+        assert "max-age=300" in resp.headers.get("cache-control", "")
+        payload = resp.json()
+        assert payload["ticker"] == "AAPL"
+        assert payload["range"] == "1y"
+        assert len(payload["points"]) == 2
+
+    ov = client.get("/company/AAPL")
+    assert ov.status_code == 200
+    assert "Price history" in ov.text
+    assert "/price-history?range=" in ov.text
+
+
+def test_watchlist_pulse_summary_renders_for_multi_stock_watchlist(isolated_env):
+    svc, client = isolated_env
+    svc.watch_ticker("AAPL")
+    svc.watch_ticker("MSFT")
+    svc.set_watchlist_target("AAPL", 200.0)
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "1 In Buy Zone" in home.text
+    assert "Buy" in home.text

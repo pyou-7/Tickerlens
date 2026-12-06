@@ -284,6 +284,184 @@
 {% endif %}
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- 1.5 INTERACTIVE PRICE HISTORY CHART (1M / 6M / 1Y / 5Y + TARGET LINES)      -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+{% if overview.ticker %}
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 sm:p-6 mb-8 animate-rise animate-rise-delay-2"
+     x-data="{
+       ticker: '{{ overview.ticker }}',
+       range: '1y',
+       loading: true,
+       points: [],
+       cache: {},
+       hoverIdx: null,
+       modelTarget: {{ valuation.target_price if (valuation and valuation.target_price is not none) else 'null' }},
+       buyTarget: {{ target_price if (target_price is defined and target_price is not none) else 'null' }},
+       W: 720, H: 185, PAD_X: 6, PAD_Y: 16,
+       async load(r) {
+         this.range = r;
+         this.hoverIdx = null;
+         if (this.cache[r]) { this.points = this.cache[r]; this.loading = false; return; }
+         this.loading = true;
+         try {
+           const res = await fetch('/company/' + encodeURIComponent(this.ticker) + '/price-history?range=' + r);
+           if (res.ok) {
+             const data = await res.json();
+             this.cache[r] = data.points || [];
+             this.points = this.cache[r];
+           }
+         } catch (e) {}
+         this.loading = false;
+       },
+       get activePoint() {
+         if (!this.points.length) return null;
+         return this.hoverIdx !== null ? this.points[this.hoverIdx] : this.points[this.points.length - 1];
+       },
+       get periodDeltaPct() {
+         if (this.points.length < 2 || !this.activePoint) return null;
+         const first = this.points[0].p;
+         return first > 0 ? ((this.activePoint.p - first) / first) * 100 : null;
+       },
+       get isPositive() { return (this.periodDeltaPct ?? 0) >= 0; },
+       get bounds() {
+         if (!this.points.length) return { lo: 0, hi: 1 };
+         let lo = Math.min(...this.points.map(pt => pt.p));
+         let hi = Math.max(...this.points.map(pt => pt.p));
+         // Include target lines in y-scale only when reasonably close (within 1.6x range)
+         const span = Math.max(hi - lo, lo * 0.1, 1);
+         if (this.modelTarget !== null && this.modelTarget >= lo - span * 0.7 && this.modelTarget <= hi + span * 0.7) {
+           lo = Math.min(lo, this.modelTarget); hi = Math.max(hi, this.modelTarget);
+         }
+         if (this.buyTarget !== null && this.buyTarget >= lo - span * 0.7 && this.buyTarget <= hi + span * 0.7) {
+           lo = Math.min(lo, this.buyTarget); hi = Math.max(hi, this.buyTarget);
+         }
+         const pad = Math.max((hi - lo) * 0.08, 0.5);
+         return { lo: lo - pad, hi: hi + pad };
+       },
+       xOf(i) {
+         const n = Math.max(this.points.length - 1, 1);
+         return this.PAD_X + (i / n) * (this.W - this.PAD_X * 2);
+       },
+       yOf(price) {
+         const { lo, hi } = this.bounds;
+         const span = Math.max(hi - lo, 0.001);
+         return this.PAD_Y + (1 - (price - lo) / span) * (this.H - this.PAD_Y * 2);
+       },
+       get linePath() {
+         if (this.points.length < 2) return '';
+         return this.points.map((pt, i) => (i === 0 ? 'M' : 'L') + this.xOf(i).toFixed(1) + ',' + this.yOf(pt.p).toFixed(1)).join(' ');
+       },
+       get areaPath() {
+         if (this.points.length < 2) return '';
+         const base = (this.H - this.PAD_Y).toFixed(1);
+         return this.linePath + ' L' + this.xOf(this.points.length - 1).toFixed(1) + ',' + base + ' L' + this.xOf(0).toFixed(1) + ',' + base + ' Z';
+       },
+       showTargetLine(val) {
+         if (val === null || !this.points.length) return false;
+         const { lo, hi } = this.bounds;
+         return val >= lo && val <= hi;
+       },
+       onMove(evt) {
+         if (!this.points.length) return;
+         const rect = evt.currentTarget.getBoundingClientRect();
+         const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+         const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(rect.width, 1)));
+         this.hoverIdx = Math.round(ratio * (this.points.length - 1));
+       }
+     }"
+     x-init="load('1y')">
+  <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+    <div class="flex items-baseline gap-3 flex-wrap">
+      <h2 class="text-xs font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Price history</h2>
+      <template x-if="activePoint">
+        <div class="flex items-baseline gap-2 font-mono text-xs tabular-nums">
+          <span class="font-semibold text-[#181817] dark:text-[#F4F3EE]" x-text="'$' + activePoint.p.toFixed(2)"></span>
+          <span x-show="periodDeltaPct !== null"
+                :class="isPositive ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
+                x-text="(periodDeltaPct >= 0 ? '+' : '') + periodDeltaPct.toFixed(1) + '%'"></span>
+          <span class="text-stone-400 dark:text-stone-500" x-text="activePoint.d"></span>
+        </div>
+      </template>
+    </div>
+
+    <div class="inline-flex items-center rounded-full p-0.5 bg-stone-100 dark:bg-white/[0.06] text-[11px] font-mono">
+      <template x-for="opt in [['1m','1M'],['6m','6M'],['1y','1Y'],['5y','5Y']]" :key="opt[0]">
+        <button type="button" @click="load(opt[0]); if(window.triggerHaptic)window.triggerHaptic('light')"
+                :class="range === opt[0] ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]'"
+                class="px-2.5 py-0.5 rounded-full transition cursor-pointer" x-text="opt[1]"></button>
+      </template>
+    </div>
+  </div>
+
+  <div class="relative w-full h-[185px] select-none"
+       @mousemove="onMove($event)" @mouseleave="hoverIdx = null"
+       @touchmove.passive="onMove($event)" @touchend="hoverIdx = null">
+    <div x-show="loading && !points.length" class="w-full h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-500">
+      Loading price history…
+    </div>
+    <div x-show="!loading && points.length < 2" x-cloak class="w-full h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-500">
+      Historical price series unavailable for this range.
+    </div>
+
+    <svg x-show="points.length >= 2" x-cloak viewBox="0 0 720 185" preserveAspectRatio="none" class="w-full h-full overflow-visible">
+      <defs>
+        <linearGradient id="price-fill-up" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#059669" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#059669" stop-opacity="0.0" />
+        </linearGradient>
+        <linearGradient id="price-fill-down" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e11d48" stop-opacity="0.14" />
+          <stop offset="100%" stop-color="#e11d48" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+
+      <!-- Area fill -->
+      <path :d="areaPath" :fill="isPositive ? 'url(#price-fill-up)' : 'url(#price-fill-down)'" />
+
+      <!-- Model Target Reference Line -->
+      <template x-if="showTargetLine(modelTarget)">
+        <g>
+          <line :x1="PAD_X" :x2="W - PAD_X" :y1="yOf(modelTarget)" :y2="yOf(modelTarget)"
+                stroke="currentColor" stroke-dasharray="4 4" stroke-width="1"
+                class="text-stone-400/80 dark:text-stone-500/80" />
+          <text :x="W - PAD_X" :y="Math.max(12, yOf(modelTarget) - 5)" text-anchor="end"
+                class="fill-stone-500 dark:fill-stone-400 text-[10px] font-mono"
+                x-text="'Model target $' + modelTarget.toFixed(2)"></text>
+        </g>
+      </template>
+
+      <!-- Personal Buy Target Reference Line -->
+      <template x-if="showTargetLine(buyTarget)">
+        <g>
+          <line :x1="PAD_X" :x2="W - PAD_X" :y1="yOf(buyTarget)" :y2="yOf(buyTarget)"
+                stroke="#059669" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.85" />
+          <text :x="PAD_X + 2" :y="Math.max(12, yOf(buyTarget) - 5)" text-anchor="start"
+                class="fill-emerald-700 dark:fill-emerald-400 text-[10px] font-mono"
+                x-text="'Buy target $' + buyTarget.toFixed(2)"></text>
+        </g>
+      </template>
+
+      <!-- Price Line -->
+      <path :d="linePath" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            :stroke="isPositive ? '#059669' : '#e11d48'" />
+
+      <!-- Interactive Hover Crosshair & Dot -->
+      <template x-if="hoverIdx !== null && points[hoverIdx]">
+        <g>
+          <line :x1="xOf(hoverIdx)" :x2="xOf(hoverIdx)" :y1="PAD_Y" :y2="H - PAD_Y"
+                stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"
+                class="text-stone-400/70 dark:text-stone-500/70" />
+          <circle :cx="xOf(hoverIdx)" :cy="yOf(points[hoverIdx].p)" r="4"
+                  :fill="isPositive ? '#059669' : '#e11d48'"
+                  stroke="white" stroke-width="1.5" />
+        </g>
+      </template>
+    </svg>
+  </div>
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
 <!-- 2. KEY FINANCIALS (LATEST QUARTER / TTM TOGGLE)                             -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 <div class="mb-8" x-data="{ periodTab: 'latest' }">
