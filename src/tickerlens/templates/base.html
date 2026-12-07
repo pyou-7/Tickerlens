@@ -329,7 +329,9 @@
   <script src="{{ url_for('static', path='js/search.js') }}"></script>
   <script>
     document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const inField = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (!inField && e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey)) {
         e.preventDefault();
         const target = document.getElementById('ticker-input') || document.getElementById('nav-search-input');
         if (target) { target.focus(); target.select(); }

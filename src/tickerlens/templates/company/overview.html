@@ -515,6 +515,37 @@
     {{ kpi_cell("EPS (diluted)", fmt_eps(overview.ttm_kpi.eps_diluted), none) }}
     {{ kpi_cell("Free Cash Flow", fmt_large(overview.ttm_kpi.free_cash_flow), none) }}
   </div>
+
+  <!-- Institutional Multiples & Margins Hairline Strip (zero nested boxes) -->
+  {% set _pe = (overview.last_price / overview.ttm_kpi.eps_diluted) if (overview.last_price and overview.ttm_kpi.eps_diluted and overview.ttm_kpi.eps_diluted > 0) else none %}
+  {% set _ps = (overview.market_cap / overview.ttm_kpi.revenue) if (overview.market_cap and overview.ttm_kpi.revenue and overview.ttm_kpi.revenue > 0) else none %}
+  {% set _pfcf = (overview.market_cap / overview.ttm_kpi.free_cash_flow) if (overview.market_cap and overview.ttm_kpi.free_cash_flow and overview.ttm_kpi.free_cash_flow > 0) else none %}
+  {% set _nm = ((overview.ttm_kpi.net_income / overview.ttm_kpi.revenue) * 100) if (overview.ttm_kpi.net_income is not none and overview.ttm_kpi.revenue and overview.ttm_kpi.revenue > 0) else none %}
+  {% set _fcfm = ((overview.ttm_kpi.free_cash_flow / overview.ttm_kpi.revenue) * 100) if (overview.ttm_kpi.free_cash_flow is not none and overview.ttm_kpi.revenue and overview.ttm_kpi.revenue > 0) else none %}
+  {% if _pe is not none or _ps is not none or _pfcf is not none or _nm is not none or _fcfm is not none %}
+  <div class="mt-5 pt-4 border-t border-stone-200/70 dark:border-white/[0.07] grid grid-cols-3 sm:grid-cols-5 gap-4">
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500">P/E (TTM)</div>
+      <div class="font-mono text-sm font-medium text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ "%.1f×"|format(_pe) if _pe is not none else "—" }}</div>
+    </div>
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500">P/S (TTM)</div>
+      <div class="font-mono text-sm font-medium text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ "%.1f×"|format(_ps) if _ps is not none else "—" }}</div>
+    </div>
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500">P/FCF (TTM)</div>
+      <div class="font-mono text-sm font-medium text-[#181817] dark:text-[#F4F3EE] tabular-nums mt-0.5">{{ "%.1f×"|format(_pfcf) if _pfcf is not none else "—" }}</div>
+    </div>
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500">Net Margin</div>
+      <div class="font-mono text-sm font-medium tabular-nums mt-0.5 {{ 'text-[#181817] dark:text-[#F4F3EE]' if (_nm is none or _nm >= 0) else 'text-rose-700 dark:text-rose-400' }}">{{ "%.1f%%"|format(_nm) if _nm is not none else "—" }}</div>
+    </div>
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500">FCF Margin</div>
+      <div class="font-mono text-sm font-medium tabular-nums mt-0.5 {{ 'text-[#181817] dark:text-[#F4F3EE]' if (_fcfm is none or _fcfm >= 0) else 'text-rose-700 dark:text-rose-400' }}">{{ "%.1f%%"|format(_fcfm) if _fcfm is not none else "—" }}</div>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->

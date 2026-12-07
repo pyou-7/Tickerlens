@@ -138,6 +138,147 @@
 </div>
 {% endif %}
 
+<!-- Relative Price Performance Overlay (Normalized % Return: A vs B) -->
+<section class="mb-10 pb-8 border-b border-stone-200/70 dark:border-white/[0.08] animate-rise animate-rise-delay-1"
+         x-data="{
+           tickerA: '{{ vs.a.ticker }}',
+           tickerB: '{{ vs.b.ticker }}',
+           range: '1y',
+           loading: true,
+           series: [],
+           cache: {},
+           hoverIdx: null,
+           W: 720, H: 170, PAD_X: 6, PAD_Y: 16,
+           async load(r) {
+             this.range = r;
+             this.hoverIdx = null;
+             if (this.cache[r]) { this.series = this.cache[r]; this.loading = false; return; }
+             this.loading = true;
+             try {
+               const [ra, rb] = await Promise.all([
+                 fetch('/company/' + encodeURIComponent(this.tickerA) + '/price-history?range=' + r).then(x => x.ok ? x.json() : { points: [] }),
+                 fetch('/company/' + encodeURIComponent(this.tickerB) + '/price-history?range=' + r).then(x => x.ok ? x.json() : { points: [] }),
+               ]);
+               const mapB = Object.fromEntries((rb.points || []).map(pt => [pt.d, pt.p]));
+               const aligned = [];
+               for (const pt of (ra.points || [])) {
+                 if (mapB[pt.d] !== undefined) aligned.push({ d: pt.d, pa: pt.p, pb: mapB[pt.d] });
+               }
+               if (aligned.length >= 2) {
+                 const a0 = aligned[0].pa, b0 = aligned[0].pb;
+                 this.cache[r] = aligned.map(pt => ({
+                   d: pt.d,
+                   a: ((pt.pa - a0) / a0) * 100,
+                   b: ((pt.pb - b0) / b0) * 100,
+                 }));
+               } else {
+                 this.cache[r] = [];
+               }
+               this.series = this.cache[r];
+             } catch (e) { this.series = []; }
+             this.loading = false;
+           },
+           get active() {
+             if (!this.series.length) return null;
+             return this.hoverIdx !== null ? this.series[this.hoverIdx] : this.series[this.series.length - 1];
+           },
+           get bounds() {
+             if (!this.series.length) return { lo: -10, hi: 10 };
+             let lo = 0, hi = 0;
+             for (const pt of this.series) {
+               lo = Math.min(lo, pt.a, pt.b);
+               hi = Math.max(hi, pt.a, pt.b);
+             }
+             const pad = Math.max((hi - lo) * 0.1, 2);
+             return { lo: lo - pad, hi: hi + pad };
+           },
+           xOf(i) {
+             const n = Math.max(this.series.length - 1, 1);
+             return this.PAD_X + (i / n) * (this.W - this.PAD_X * 2);
+           },
+           yOf(v) {
+             const { lo, hi } = this.bounds;
+             const span = Math.max(hi - lo, 0.1);
+             return this.PAD_Y + (1 - (v - lo) / span) * (this.H - this.PAD_Y * 2);
+           },
+           pathFor(key) {
+             if (this.series.length < 2) return '';
+             return this.series.map((pt, i) => (i === 0 ? 'M' : 'L') + this.xOf(i).toFixed(1) + ',' + this.yOf(pt[key]).toFixed(1)).join(' ');
+           },
+           onMove(evt) {
+             if (!this.series.length) return;
+             const rect = evt.currentTarget.getBoundingClientRect();
+             const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+             const ratio = Math.max(0, Math.min(1, (cx - rect.left) / Math.max(rect.width, 1)));
+             this.hoverIdx = Math.round(ratio * (this.series.length - 1));
+           }
+         }"
+         x-init="load('1y')">
+  <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+    <div class="flex items-baseline gap-4 flex-wrap">
+      <span class="text-[11px] font-medium uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500">Relative return</span>
+      <template x-if="active">
+        <div class="flex items-center gap-4 font-mono text-xs tabular-nums flex-wrap">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-0.5 bg-[#181817] dark:bg-[#F4F3EE]"></span>
+            <span class="text-stone-500 dark:text-stone-400" x-text="tickerA"></span>
+            <span class="font-semibold" :class="active.a >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
+                  x-text="(active.a >= 0 ? '+' : '') + active.a.toFixed(1) + '%'"></span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-0.5 bg-emerald-500"></span>
+            <span class="text-stone-500 dark:text-stone-400" x-text="tickerB"></span>
+            <span class="font-semibold" :class="active.b >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
+                  x-text="(active.b >= 0 ? '+' : '') + active.b.toFixed(1) + '%'"></span>
+          </span>
+          <span class="text-stone-400 dark:text-stone-500" x-text="active.d"></span>
+        </div>
+      </template>
+    </div>
+
+    <div class="inline-flex items-center rounded-full p-0.5 bg-stone-100 dark:bg-white/[0.06] text-[11px] font-mono">
+      <template x-for="opt in [['1m','1M'],['6m','6M'],['ytd','YTD'],['1y','1Y'],['5y','5Y']]" :key="opt[0]">
+        <button type="button" @click="load(opt[0])"
+                :class="range === opt[0] ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]'"
+                class="px-2.5 py-0.5 rounded-full transition cursor-pointer" x-text="opt[1]"></button>
+      </template>
+    </div>
+  </div>
+
+  <div class="relative w-full h-[170px] select-none"
+       @mousemove="onMove($event)" @mouseleave="hoverIdx = null"
+       @touchmove.passive="onMove($event)" @touchend="hoverIdx = null">
+    <div x-show="loading && !series.length" class="w-full h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-500">
+      Loading relative performance…
+    </div>
+    <div x-show="!loading && series.length < 2" x-cloak class="w-full h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-500">
+      Price overlay unavailable for this range.
+    </div>
+
+    <svg x-show="series.length >= 2" x-cloak viewBox="0 0 720 170" preserveAspectRatio="none" class="w-full h-full overflow-visible">
+      <!-- 0% Baseline -->
+      <line :x1="PAD_X" :x2="W - PAD_X" :y1="yOf(0)" :y2="yOf(0)"
+            stroke="currentColor" stroke-dasharray="3 4" stroke-width="1"
+            class="text-stone-300 dark:text-white/[0.12]" />
+      <!-- Ticker A Line (Ink / Ivory) -->
+      <path :d="pathFor('a')" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="text-[#181817] dark:text-[#F4F3EE]" />
+      <!-- Ticker B Line (Emerald) -->
+      <path :d="pathFor('b')" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Hover Crosshair -->
+      <template x-if="hoverIdx !== null && series[hoverIdx]">
+        <g>
+          <line :x1="xOf(hoverIdx)" :x2="xOf(hoverIdx)" :y1="PAD_Y" :y2="H - PAD_Y"
+                stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"
+                class="text-stone-400/70 dark:text-stone-500/70" />
+          <circle :cx="xOf(hoverIdx)" :cy="yOf(series[hoverIdx].a)" r="3.5" class="fill-[#181817] dark:fill-[#F4F3EE]" />
+          <circle :cx="xOf(hoverIdx)" :cy="yOf(series[hoverIdx].b)" r="3.5" fill="#10b981" />
+        </g>
+      </template>
+    </svg>
+  </div>
+</section>
+
 <!-- Head-to-Head Scorecard (Swiss Editorial — zero nested boxes) -->
 {% if vs.a.composite_score is not none and vs.b.composite_score is not none %}
 {% set a_leads_all = vs.a.composite_score > vs.b.composite_score %}
