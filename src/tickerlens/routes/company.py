@@ -72,11 +72,27 @@ def rankings_page(
     request: Request,
     lens: Literal["undervalued", "overvalued", "quality", "growth", "margins", "all"] = "undervalued",
     sector: str | None = None,
+    q: str | None = None,
+    show_all: int = 0,
 ) -> HTMLResponse:
     """Cross-market Valuation & Conviction Rankings with selectable lenses."""
     _svc.warm_universe_prices_async()
     clean_sector = (sector or "").strip() or None
-    stocks, sectors, counts = _svc.get_rankings(lens=lens, sector=clean_sector)
+    clean_q = (q or "").strip()
+    all_matching, sectors, counts = _svc.get_rankings(lens=lens, sector=clean_sector)
+    if clean_q:
+        ql = clean_q.lower()
+        all_matching = [
+            s
+            for s in all_matching
+            if ql in s.ticker.lower()
+            or ql in s.name.lower()
+            or ql in (s.sector or "").lower()
+        ]
+    total_matching = len(all_matching)
+    page_limit = 50
+    truncated = not show_all and not clean_q and total_matching > page_limit
+    stocks = all_matching[:page_limit] if truncated else all_matching
     refreshed_utc = getattr(_svc, "_universe_refreshed_utc", None)
     template = (
         "partials/rankings_table.html"
@@ -91,6 +107,9 @@ def rankings_page(
             "stocks": stocks,
             "lens": lens,
             "sector": clean_sector or "",
+            "q": clean_q,
+            "total_matching": total_matching,
+            "truncated": truncated,
             "sectors": sectors,
             "counts": counts,
             "sector_pulse": sector_pulse,

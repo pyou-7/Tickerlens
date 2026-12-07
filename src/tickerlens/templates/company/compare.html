@@ -47,8 +47,16 @@
 {% block content %}
 
 <!-- Company header -->
-<div class="mb-5">
-  <div class="flex items-center gap-2.5 mb-1 flex-wrap">
+<div class="mb-5 animate-rise">
+  <div class="flex items-center gap-3 mb-1.5 flex-wrap">
+    {% if ctx.ticker %}
+    <span class="relative w-9 h-9 rounded-xl bg-white dark:bg-[#252522] border border-stone-200/80 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">
+      <img src="https://financialmodelingprep.com/image-stock/{{ ctx.ticker }}.png"
+           alt="{{ ctx.ticker }}" loading="lazy" class="w-6 h-6 object-contain"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      <span style="display:none" class="w-full h-full items-center justify-center font-mono text-xs font-semibold text-[#181817] dark:text-[#F4F3EE]">{{ ctx.ticker[:2] }}</span>
+    </span>
+    {% endif %}
     <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#181817] dark:text-[#F4F3EE] tracking-tight">{{ ctx.name }}</h1>
     {% if ctx.ticker %}
       <span class="rounded-lg bg-stone-100 dark:bg-white/[0.06] border border-stone-200/80 dark:border-white/[0.1] text-[#181817] dark:text-[#F4F3EE] font-mono font-bold text-xs px-2 py-0.5">{{ ctx.ticker }}</span>
@@ -62,7 +70,7 @@
       </span>
     {% endif %}
     {% if ctx.sector %}
-      <span class="rounded-lg bg-stone-100 dark:bg-white/[0.08] border border-stone-200/80/60 dark:border-white/[0.08] px-2.5 py-0.5 text-stone-600 dark:text-stone-400 text-xs font-medium">{{ ctx.sector }}</span>
+      <span class="rounded-lg bg-stone-100 dark:bg-white/[0.08] border border-stone-200/70 dark:border-white/[0.08] px-2.5 py-0.5 text-stone-600 dark:text-stone-400 text-xs font-medium">{{ ctx.sector }}</span>
     {% endif %}
   </div>
   <p class="text-stone-500 dark:text-stone-400 text-sm">Side-by-side period comparison — deltas are {{ ctx.period_a_label }} minus {{ ctx.period_b_label }}.</p>

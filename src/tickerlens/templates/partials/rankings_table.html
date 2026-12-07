@@ -116,6 +116,19 @@
       </tbody>
     </table>
   </div>
+  {% if truncated is defined and truncated %}
+  <div class="px-4 py-3 border-t border-stone-100 dark:border-white/[0.06] bg-[#FAF9F6]/70 dark:bg-[#161615]/50 flex items-center justify-between gap-3">
+    <span class="text-xs text-stone-500 dark:text-stone-400">
+      Showing top <span class="font-mono font-medium text-[#181817] dark:text-[#F4F3EE]">{{ stocks | length }}</span> of <span class="font-mono font-medium text-[#181817] dark:text-[#F4F3EE]">{{ total_matching }}</span> companies
+    </span>
+    <a href="/rankings?lens={{ lens }}{% if sector %}&sector={{ sector | urlencode }}{% endif %}&show_all=1"
+       hx-get="/rankings?lens={{ lens }}{% if sector %}&sector={{ sector | urlencode }}{% endif %}&show_all=1"
+       hx-target="#rankings-table" hx-swap="outerHTML"
+       class="rounded-full border border-stone-200/90 dark:border-white/[0.12] bg-white dark:bg-[#1E1E1C] px-3.5 py-1 text-xs font-medium text-[#181817] dark:text-[#F4F3EE] hover:border-stone-400 transition cursor-pointer">
+      Show all {{ total_matching }} →
+    </a>
+  </div>
+  {% endif %}
   {% else %}
   <div class="p-10 text-center space-y-1">
     <p class="text-sm font-medium text-[#181817] dark:text-[#F4F3EE]">No companies match this ranking filter.</p>

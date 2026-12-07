@@ -94,10 +94,13 @@
         High confidence
       </button>
       <div class="relative">
-        <input type="text" x-model="query" placeholder="Filter ticker or name…"
+        <input type="text" name="q" x-model="query" placeholder="Filter ticker or name…"
                aria-label="Filter ranked stocks"
+               hx-get="/rankings?lens={{ lens }}{% if sector %}&sector={{ sector | urlencode }}{% endif %}&show_all=1"
+               hx-trigger="input changed delay:200ms"
+               hx-target="#rankings-table" hx-swap="outerHTML"
                class="w-44 sm:w-52 rounded-full bg-white dark:bg-[#1E1E1C] border border-stone-200/80 dark:border-white/[0.1] px-3.5 py-1.5 text-xs text-[#181817] dark:text-[#F4F3EE] placeholder-stone-400 focus:outline-none focus:border-stone-400" />
-        <button x-show="query" @click="query = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 text-[10px] cursor-pointer">✕</button>
+        <button x-show="query" @click="query = ''; htmx.ajax('GET', '/rankings?lens={{ lens }}{% if sector %}&sector={{ sector | urlencode }}{% endif %}', {target: '#rankings-table', swap: 'outerHTML'})" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 text-[10px] cursor-pointer">✕</button>
       </div>
 
       {% if sectors %}
