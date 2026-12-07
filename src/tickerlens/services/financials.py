@@ -881,6 +881,7 @@ class WatchlistRow(BaseModel):
     target_price: float | None = None  # personal buy-zone target entry price
     upside_pct: float | None = None  # model implied upside (%)
     revenue_trend: list[float] = []  # recent quarterly revenues (oldest -> newest)
+    sector: str | None = None  # readable SIC sector label
 
     @property
     def in_buy_zone(self) -> bool:
@@ -2557,6 +2558,7 @@ class FinancialsService:
                         target_price=entry.target_price,
                         upside_pct=upside_pct,
                         revenue_trend=trends.get(entry.cik, []),
+                        sector=sector_for_sic(company.sic),
                     )
                 )
             return result

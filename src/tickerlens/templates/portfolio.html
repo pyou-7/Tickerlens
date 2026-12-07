@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+{% block title %}Portfolio Check — Tickerlens{% endblock %}
+
+{% macro signal_dot(signal) -%}
+  {%- if signal in ["Strong Buy", "Buy"] -%}{% set dot = "bg-emerald-500" %}{% set txt = "text-emerald-800 dark:text-emerald-300" %}
+  {%- elif signal == "Hold" -%}{% set dot = "bg-stone-400" %}{% set txt = "text-stone-600 dark:text-stone-300" %}
+  {%- elif signal in ["Sell", "Strong Sell"] -%}{% set dot = "bg-rose-500" %}{% set txt = "text-rose-800 dark:text-rose-300" %}
+  {%- else -%}{% set dot = "" %}{% set txt = "text-stone-400 dark:text-stone-500" %}
+  {%- endif -%}
+  {%- if signal -%}
+    <span class="inline-flex items-center gap-1.5 text-xs font-medium {{ txt }}">
+      {% if dot %}<span class="w-1.5 h-1.5 rounded-full {{ dot }}"></span>{% endif %}
+      <span>{{ signal }}</span>
+    </span>
+  {%- else -%}
+    <span class="text-stone-400 dark:text-stone-600 text-xs">—</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<script id="portfolio-holdings-data" type="application/json">{{ holdings | tojson }}</script>
+
+<div class="space-y-8"
+     x-data="{
+       holdings: [],
+       allocations: {},
+       storageKey: 'tickerlens_alloc',
+       defaultAlloc: 10000,
+       init() {
+         try {
+           const el = document.getElementById('portfolio-holdings-data');
+           this.holdings = el ? JSON.parse(el.textContent || '[]') : [];
+         } catch (e) {
+           this.holdings = [];
+         }
+         let saved = {};
+         try {
+           const raw = localStorage.getItem(this.storageKey);
+           if (raw) saved = JSON.parse(raw) || {};
+         } catch (e) {
+           saved = {};
+         }
+         const next = {};
+         for (const h of this.holdings) {
+           const v = saved[h.ticker];
+           next[h.ticker] = (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? v : this.defaultAlloc;
+         }
+         this.allocations = next;
+         this.persist();
+       },
+       persist() {
+         try {
+           let existing = {};
+           const raw = localStorage.getItem(this.storageKey);
+           if (raw) existing = JSON.parse(raw) || {};
+           const merged = Object.assign({}, existing, this.allocations);
+           localStorage.setItem(this.storageKey, JSON.stringify(merged));
+         } catch (e) {}
+       },
+       amount(ticker) {
+         const v = Number(this.allocations[ticker]);
+         return (Number.isFinite(v) && v > 0) ? v : 0;
+       },
+       updateAlloc(ticker, rawVal) {
+         const parsed = Number(rawVal);
+         this.allocations[ticker] = (Number.isFinite(parsed) && parsed >= 0) ? parsed : 0;
+         this.persist();
+       },
+       equalWeight() {
+         const next = {};
+         for (const h of this.holdings) {
+           next[h.ticker] = this.defaultAlloc;
+         }
+         this.allocations = next;
+         this.persist();
+         if (window.triggerHaptic) window.triggerHaptic('light');
+       },
+       get totalValue() {
+         return this.holdings.reduce((sum, h) => sum + this.amount(h.ticker), 0);
+       },
+       get activeCount() {
+         return this.holdings.filter(h => this.amount(h.ticker) > 0).length;
+       },
+       weightPct(ticker) {
+         const tot = this.totalValue;
+         if (tot <= 0) return 0;
+         return (this.amount(ticker) / tot) * 100;
+       },
+       get weightedUpside() {
+         let num = 0;
+         let den = 0;
+         for (const h of this.holdings) {
+           const a = this.amount(h.ticker);
+           if (a > 0 && h.upside_pct !== null && h.upside_pct !== undefined) {
+             num += a * h.upside_pct;
+             den += a;
+           }
+         }
+         return den > 0 ? (num / den) : null;
+       },
+       get inBuyZoneCount() {
+         return this.holdings.filter(h => h.in_buy_zone && this.amount(h.ticker) > 0).length;
+       },
+       get sectorBreakdown() {
+         const tot = this.totalValue;
+         const bySec = {};
+         for (const h of this.holdings) {
+           const sec = h.sector || 'Other';
+           const a = this.amount(h.ticker);
+           if (!bySec[sec]) bySec[sec] = { name: sec, value: 0, count: 0 };
+           bySec[sec].value += a;
+           if (a > 0) bySec[sec].count += 1;
+         }
+         return Object.values(bySec)
+           .map(s => ({
+             name: s.name,
+             value: s.value,
+             count: s.count,
+             pct: tot > 0 ? (s.value / tot) * 100 : 0
+           }))
+           .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));
+       },
+       get topSector() {
+         const list = this.sectorBreakdown;
+         return (list.length && this.totalValue > 0) ? list[0] : null;
+       },
+       fmtMoney(v) {
+         return '$' + Math.round(v || 0).toLocaleString('en-US');
+       },
+       fmtSignedPct(v) {
+         if (v === null || v === undefined) return '—';
+         return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+       }
+     }">
+
+  <!-- Editorial Header -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-white/[0.08] animate-rise">
+    <div class="space-y-1">
+      <h1 class="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#181817] dark:text-[#F4F3EE]">
+        Portfolio Check
+      </h1>
+      {% if is_sample %}
+      <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-2xl">
+        Sample starter portfolio — <a href="/rankings" class="underline underline-offset-4 decoration-stone-300 dark:decoration-white/25 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">watch stocks</a> to analyze your own holdings.
+      </p>
+      {% else %}
+      <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-2xl">
+        Conviction, implied upside, and sector concentration across your {{ holdings | length }} watched holding{{ 's' if holdings | length != 1 else '' }}.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="flex items-center gap-4 text-xs shrink-0">
+      {% if holdings %}
+      <button type="button" @click="equalWeight()"
+              class="font-medium text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] underline-offset-4 hover:underline transition cursor-pointer">
+        Equal Weight
+      </button>
+      <span class="text-stone-300 dark:text-white/15" aria-hidden="true">|</span>
+      {% endif %}
+      <a href="/"
+         class="font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">
+        ← Watchlist
+      </a>
+    </div>
+  </div>
+
+  {% if holdings %}
+  <!-- Top KPI Strip: 4 Open Typographic Figures Separated by Hairlines -->
+  <section aria-label="Portfolio summary metrics"
+           class="grid grid-cols-2 lg:grid-cols-4 gap-y-6 pb-6 border-b border-stone-200/80 dark:border-white/[0.08] lg:divide-x lg:divide-stone-200/70 dark:lg:divide-white/[0.08] animate-rise animate-rise-delay-1">
+    <!-- 1. Total Value -->
+    <div class="pr-4 lg:pr-6">
+      <div class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        Total Value
+      </div>
+      <div class="mt-2 font-mono text-2xl sm:text-[28px] font-medium tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums"
+           x-text="fmtMoney(totalValue)">
+        ${{ "{:,}".format(holdings | length * 10000) }}
+      </div>
+      <div class="mt-1 text-[11px] text-stone-400 dark:text-stone-500 font-mono tabular-nums">
+        <span x-text="activeCount">{{ holdings | length }}</span> of {{ holdings | length }} active
+      </div>
+    </div>
+
+    <!-- 2. Weighted Implied Upside -->
+    <div class="lg:px-6">
+      <div class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        Weighted Upside
+      </div>
+      <div class="mt-2 font-mono text-2xl sm:text-[28px] font-medium tracking-tight tabular-nums"
+           :class="weightedUpside === null ? 'text-stone-400 dark:text-stone-500' : (weightedUpside >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')"
+           x-text="fmtSignedPct(weightedUpside)">
+        —
+      </div>
+      <div class="mt-1 text-[11px] text-stone-400 dark:text-stone-500">
+        Allocation-weighted model
+      </div>
+    </div>
+
+    <!-- 3. In Buy Zone -->
+    <div class="pr-4 lg:px-6">
+      <div class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        In Buy Zone
+      </div>
+      <div class="mt-2 font-mono text-2xl sm:text-[28px] font-medium tracking-tight tabular-nums"
+           :class="inBuyZoneCount > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#181817] dark:text-[#F4F3EE]'">
+        <span x-text="inBuyZoneCount">{{ holdings | selectattr('in_buy_zone') | list | length }}</span>
+        <span class="text-sm font-normal text-stone-400 dark:text-stone-500">of {{ holdings | length }}</span>
+      </div>
+      <div class="mt-1 text-[11px] text-stone-400 dark:text-stone-500">
+        {% if is_sample %}Set targets on Watchlist{% else %}Personal buy targets hit{% endif %}
+      </div>
+    </div>
+
+    <!-- 4. Top Sector Concentration -->
+    <div class="lg:pl-6">
+      <div class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        Top Sector
+      </div>
+      <div class="mt-2 flex items-center gap-2 min-w-0">
+        <span x-show="topSector && topSector.pct > 45" x-cloak
+              class="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"
+              title="High sector concentration (&gt;45%)"></span>
+        <div class="font-mono text-lg sm:text-xl font-medium tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums truncate">
+          <template x-if="topSector">
+            <span>
+              <span class="font-sans font-medium" x-text="topSector.name"></span>
+              <span class="ml-1" x-text="Math.round(topSector.pct) + '%'"></span>
+            </span>
+          </template>
+          <template x-if="!topSector">
+            <span class="text-stone-400">—</span>
+          </template>
+        </div>
+      </div>
+      <div class="mt-1 text-[11px]"
+           :class="(topSector && topSector.pct > 45) ? 'text-amber-700 dark:text-amber-400' : 'text-stone-400 dark:text-stone-500'"
+           x-text="(topSector && topSector.pct > 45) ? 'Concentrated (>45%)' : 'Balanced exposure'">
+        Balanced exposure
+      </div>
+    </div>
+  </section>
+
+  <!-- Sector Exposure Hairline Bars -->
+  <section aria-label="Sector exposure breakdown"
+           class="space-y-4 pb-6 border-b border-stone-200/80 dark:border-white/[0.08] animate-rise animate-rise-delay-2">
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        Sector Exposure
+      </h2>
+      <span class="text-[11px] font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+        0 — 100% scale
+      </span>
+    </div>
+
+    <div class="space-y-3.5">
+      <template x-for="sec in sectorBreakdown" :key="sec.name">
+        <div class="space-y-1.5">
+          <div class="flex items-baseline justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span x-show="sec.pct > 45" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" title="Above 45% concentration threshold"></span>
+              <span class="font-medium text-[#181817] dark:text-[#F4F3EE] truncate" x-text="sec.name"></span>
+              <span class="text-[11px] text-stone-400 dark:text-stone-500 font-mono tabular-nums"
+                    x-text="sec.count + (sec.count === 1 ? ' holding' : ' holdings')"></span>
+            </div>
+            <div class="flex items-baseline gap-3 shrink-0 font-mono tabular-nums">
+              <span class="text-[11px] text-stone-400 dark:text-stone-500" x-text="fmtMoney(sec.value)"></span>
+              <span class="font-medium w-12 text-right"
+                    :class="sec.pct > 45 ? 'text-amber-700 dark:text-amber-400' : 'text-[#181817] dark:text-[#F4F3EE]'"
+                    x-text="sec.pct.toFixed(1) + '%'"></span>
+            </div>
+          </div>
+          <div class="w-full h-[2px] bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+            <div class="h-full transition-all duration-200"
+                 :class="sec.pct > 45 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-[#181817] dark:bg-[#F4F3EE]'"
+                 :style="'width: ' + Math.min(sec.pct, 100).toFixed(2) + '%'"></div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- Holdings Table -->
+  <section aria-label="Portfolio holdings" class="space-y-3 animate-rise animate-rise-delay-3">
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+        Holdings
+      </h2>
+      <span class="text-[11px] text-stone-400 dark:text-stone-500">
+        Edit dollar amounts — saved locally in your browser
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="border-b border-stone-200/80 dark:border-white/[0.1] text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">
+            <th class="pb-3 pr-3 text-left">Company</th>
+            <th class="pb-3 px-3 text-right whitespace-nowrap">Allocation ($)</th>
+            <th class="pb-3 px-3 text-right whitespace-nowrap">Weight</th>
+            <th class="pb-3 px-3 text-right whitespace-nowrap">Price</th>
+            <th class="pb-3 px-3 text-right whitespace-nowrap">Implied Upside</th>
+            <th class="pb-3 px-3 text-right whitespace-nowrap">Signal</th>
+            <th class="hidden sm:table-cell pb-3 pl-3 text-right whitespace-nowrap">Earnings</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-200/60 dark:divide-white/[0.07]">
+          {% for h in holdings %}
+          <tr class="group hover:bg-stone-100/60 dark:hover:bg-white/[0.03] transition-colors">
+            <!-- Company Logo + Ticker + Name -->
+            <td class="py-3.5 pr-3">
+              <a href="/company/{{ h.ticker }}" class="flex items-center gap-3 min-w-0">
+                <span class="relative w-7 h-7 rounded-lg bg-white dark:bg-[#F4F3EE] border border-stone-200/80 dark:border-white/20 flex items-center justify-center overflow-hidden shrink-0">
+                  <img src="https://financialmodelingprep.com/image-stock/{{ h.ticker }}.png"
+                       alt="" loading="lazy" class="w-4.5 h-4.5 object-contain"
+                       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                  <span style="display:none" class="w-full h-full bg-stone-100 text-[#181817] font-mono text-[10px] font-semibold items-center justify-center">
+                    {{ h.ticker[:2] }}
+                  </span>
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono font-semibold text-sm text-[#181817] dark:text-[#F4F3EE] group-hover:underline">{{ h.ticker }}</span>
+                    <span class="hidden md:inline text-[11px] text-stone-400 dark:text-stone-500 truncate max-w-[140px]">· {{ h.sector }}</span>
+                  </div>
+                  <div class="text-xs text-stone-500 dark:text-stone-400 truncate max-w-[160px] sm:max-w-[220px]">{{ h.name }}</div>
+                </div>
+              </a>
+            </td>
+
+            <!-- Editable Allocation ($) -->
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              <label class="inline-flex items-baseline justify-end gap-1 border-b border-stone-300/80 dark:border-white/20 focus-within:border-[#181817] dark:focus-within:border-[#F4F3EE] pb-0.5 transition">
+                <span class="font-mono text-xs text-stone-400 dark:text-stone-500 select-none">$</span>
+                <input type="number"
+                       min="0"
+                       step="500"
+                       aria-label="Allocation in dollars for {{ h.ticker }}"
+                       :value="allocations['{{ h.ticker }}']"
+                       @input="updateAlloc('{{ h.ticker }}', $event.target.value)"
+                       class="w-24 bg-transparent text-right font-mono text-[13px] font-medium text-[#181817] dark:text-[#F4F3EE] tabular-nums focus:outline-none" />
+              </label>
+            </td>
+
+            <!-- Live Weight % -->
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex flex-col items-end gap-1">
+                <span class="font-mono text-[13px] text-[#181817] dark:text-[#F4F3EE] tabular-nums"
+                      x-text="weightPct('{{ h.ticker }}').toFixed(1) + '%'">
+                  {{ "%.1f"|format(100.0 / (holdings | length)) }}%
+                </span>
+                <div class="w-12 h-[2px] bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+                  <div class="h-full bg-[#181817] dark:bg-[#F4F3EE] transition-all duration-200"
+                       :style="'width: ' + Math.min(weightPct('{{ h.ticker }}'), 100).toFixed(1) + '%'"></div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Price -->
+            <td class="py-3.5 px-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">
+              {% if h.last_price is not none %}
+                <div class="font-medium text-[#181817] dark:text-[#F4F3EE]">${{ "%.2f"|format(h.last_price) }}</div>
+              {% else %}
+                <div class="text-stone-400">—</div>
+              {% endif %}
+              {% if h.in_buy_zone %}
+                <div class="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">In Buy Zone</div>
+              {% elif h.target_price is not none %}
+                <div class="text-[10px] text-stone-400 dark:text-stone-500">Target ${{ "%.0f"|format(h.target_price) }}</div>
+              {% endif %}
+            </td>
+
+            <!-- Implied Upside % -->
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              {% if h.upside_pct is not none %}
+                {% set bar_w = [((h.upside_pct | abs) * 1.4), 100] | min %}
+                <div class="inline-flex flex-col items-end gap-1">
+                  <span class="font-mono text-[13px] font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if h.upside_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+                    {{ "%+.1f"|format(h.upside_pct) }}%
+                  </span>
+                  <div class="w-14 h-[2px] bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+                    <div class="h-full {{ 'bg-emerald-600 dark:bg-emerald-400' if h.upside_pct >= 0 else 'bg-rose-600 dark:bg-rose-400' }}"
+                         style="width: {{ '%.0f'|format(bar_w) }}%"></div>
+                  </div>
+                </div>
+              {% else %}
+                <span class="text-stone-400 text-xs">—</span>
+              {% endif %}
+            </td>
+
+            <!-- Signal Dot -->
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              {{ signal_dot(h.signal) }}
+            </td>
+
+            <!-- Upcoming Earnings (within 30d) -->
+            <td class="hidden sm:table-cell py-3.5 pl-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+              {% if h.earnings_date and h.earnings_days is not none %}
+                <span class="text-[#181817] dark:text-[#F4F3EE]">{{ h.earnings_date }}</span>
+                <span class="text-[11px] {{ 'text-amber-700 dark:text-amber-400 font-medium' if h.earnings_days <= 7 else 'text-stone-400 dark:text-stone-500' }} ml-1">
+                  {% if h.earnings_days == 0 %}Today{% else %}{{ h.earnings_days }}d{% endif %}
+                </span>
+              {% else %}
+                <span class="text-stone-400 dark:text-stone-600">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% else %}
+  <!-- Empty Fallback (when neither watchlist nor universe has stocks) -->
+  <div class="py-16 text-center space-y-2 border-b border-stone-200/80 dark:border-white/[0.08]">
+    <p class="font-serif text-xl text-[#181817] dark:text-[#F4F3EE]">No holdings to analyze yet.</p>
+    <p class="text-xs text-stone-500 dark:text-stone-400">
+      Add companies to your Watchlist from the <a href="/" class="underline underline-offset-4">Home</a> or <a href="/rankings" class="underline underline-offset-4">Rankings</a> page.
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

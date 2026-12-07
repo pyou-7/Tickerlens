@@ -122,6 +122,11 @@
         </select>
         {% endif %}
 
+        <a href="/portfolio"
+           class="inline-flex items-center gap-1 text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] px-2.5 py-1 rounded-lg hover:bg-stone-200/50 dark:hover:bg-white/[0.06] transition">
+          <span>Portfolio check →</span>
+        </a>
+
         <form action="/watchlist/refresh" method="post" class="inline"
               hx-post="/watchlist/refresh" hx-target="#watchlist-section" hx-swap="outerHTML">
           <button type="submit" title="Refresh quotes"

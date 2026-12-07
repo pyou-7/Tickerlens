@@ -144,6 +144,108 @@ def compare_shortcut() -> RedirectResponse:
     return RedirectResponse(url="/company/AAPL/vs/MSFT", status_code=302)
 
 
+_PORTFOLIO_SAMPLE_TICKERS = ("AAPL", "MSFT", "NVDA", "AMZN", "ORCL")
+
+
+@router.get("/portfolio", response_class=HTMLResponse)
+def portfolio_analyzer(request: Request) -> HTMLResponse:
+    """Portfolio Conviction & Concentration Analyzer.
+
+    Enriches the user's Watchlist with SIC-derived sectors and 0ms-cached
+    upcoming earnings dates (within 30 days). Falls back to a 5-stock sample
+    starter list when the Watchlist is empty so first-time visitors can try
+    the analyzer immediately.
+    """
+    from tickerlens.data.calendar import peeked_earnings_event
+    from tickerlens.data.sic import sector_for_sic
+    from tickerlens.models.company import Company
+    from tickerlens.models.database import get_session
+
+    def _upcoming_earnings(ticker: str | None) -> tuple[str | None, int | None]:
+        if not ticker:
+            return None, None
+        ev = peeked_earnings_event(ticker)
+        if ev and ev.earnings_date and ev.days_until is not None and 0 <= ev.days_until <= 30:
+            return ev.earnings_date, ev.days_until
+        return None, None
+
+    watchlist = _svc.get_watchlist()
+    holdings: list[dict] = []
+    is_sample = False
+
+    if watchlist:
+        # Look up SIC codes for any row whose sector is not already populated.
+        missing_ciks = [r.cik for r in watchlist if not r.sector]
+        sic_by_cik: dict[str, str | None] = {}
+        if missing_ciks:
+            own_session = _svc._session is None
+            db = _svc._session or get_session()
+            try:
+                rows = (
+                    db.query(Company.cik, Company.sic)
+                    .filter(Company.cik.in_(missing_ciks))
+                    .all()
+                )
+                sic_by_cik = {cik: sic for cik, sic in rows}
+            except Exception:
+                sic_by_cik = {}
+            finally:
+                if own_session:
+                    db.close()
+
+        for row in watchlist:
+            ticker = (row.ticker or row.cik).upper()
+            sector = row.sector or sector_for_sic(sic_by_cik.get(row.cik)) or "Other"
+            earnings_date, earnings_days = _upcoming_earnings(row.ticker)
+            holdings.append(
+                {
+                    "ticker": ticker,
+                    "name": row.name,
+                    "sector": sector,
+                    "last_price": row.last_price,
+                    "target_price": row.target_price,
+                    "upside_pct": row.upside_pct,
+                    "signal": row.signal,
+                    "in_buy_zone": bool(row.in_buy_zone),
+                    "earnings_date": earnings_date,
+                    "earnings_days": earnings_days,
+                }
+            )
+    else:
+        is_sample = True
+        all_ranked, _sectors, _counts = _svc.get_rankings(lens="all")
+        by_ticker = {s.ticker.upper(): s for s in all_ranked if s.ticker}
+        sample_rows = [by_ticker[t] for t in _PORTFOLIO_SAMPLE_TICKERS if t in by_ticker]
+        if not sample_rows:
+            sample_rows = all_ranked[:5]
+        for s in sample_rows:
+            ticker = s.ticker.upper()
+            earnings_date, earnings_days = _upcoming_earnings(ticker)
+            holdings.append(
+                {
+                    "ticker": ticker,
+                    "name": s.name,
+                    "sector": s.sector or "Other",
+                    "last_price": s.last_price,
+                    "target_price": None,
+                    "upside_pct": s.upside_pct,
+                    "signal": s.signal,
+                    "in_buy_zone": False,
+                    "earnings_date": earnings_date,
+                    "earnings_days": earnings_days,
+                }
+            )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="portfolio.html",
+        context={
+            "holdings": holdings,
+            "is_sample": is_sample,
+        },
+    )
+
+
 @router.get("/calendar", response_class=HTMLResponse)
 def earnings_calendar(
     request: Request,
