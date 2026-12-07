@@ -106,7 +106,7 @@
           var mono = escapeHtml(r.ticker.slice(0, 2));
           row.innerHTML =
             '<div class="flex items-center gap-2.5 min-w-0">' +
-            '<span class="relative w-6 h-6 rounded-md bg-white dark:bg-[#252522] border border-stone-200/70 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">' +
+            '<span class="relative w-6 h-6 rounded-md bg-white dark:bg-[#F4F3EE] border border-stone-200/70 dark:border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0">' +
             '<img src="https://financialmodelingprep.com/image-stock/' + encodeURIComponent(r.ticker) + '.png" alt="" loading="lazy" class="w-4 h-4 object-contain" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />' +
             '<span style="display:none" class="w-full h-full bg-stone-100 dark:bg-white/[0.07] text-[#181817] dark:text-[#F4F3EE] font-mono text-[9px] font-semibold items-center justify-center">' + mono + '</span>' +
             '</span>' +
