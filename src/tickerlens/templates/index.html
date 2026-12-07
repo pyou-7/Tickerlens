@@ -73,10 +73,14 @@
     </div>
   </div>
 
-  <!-- Watchlist / Market Leaders -->
+  <!-- Personal Watchlist (shown only once the user has pinned >=1 stock) -->
+  {% if watchlist %}
   <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.07] animate-rise animate-rise-delay-1">
     {% include "partials/watchlist.html" %}
   </div>
+  {% else %}
+  <div id="watchlist-section" class="hidden"></div>
+  {% endif %}
 
   <!-- Market Rankings Preview (Respects User's Pinned Lens) -->
   {% if home_rankings is defined and home_rankings %}
