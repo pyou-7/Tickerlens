@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
@@ -292,15 +292,16 @@ def company_price_history(
 
 
 @router.get("/company/{ticker}", response_class=HTMLResponse)
-def company_overview(request: Request, ticker: str) -> HTMLResponse:
+def company_overview(
+    request: Request, ticker: str, background_tasks: BackgroundTasks
+) -> HTMLResponse:
     ticker = ticker.upper()
-    # Refresh quote so prices never lag (never raises; no-op when cache fresh).
-    _svc.refresh_company_quote(ticker)
-    # Refresh XBRL financials when a newer 10-Q/10-K was filed since our last
-    # pull (never raises; no-op when the filings check TTL hasn't expired).
-    _svc.refresh_financials_if_stale(ticker)
     try:
         overview = _svc.get_overview(ticker)
+        # Stored company: render immediately (<50ms) and refresh quote + SEC
+        # filings freshness post-response in BackgroundTasks.
+        background_tasks.add_task(_svc.refresh_company_quote, ticker)
+        background_tasks.add_task(_svc.refresh_financials_if_stale, ticker)
     except CompanyNotFoundError:
         # No local data yet — fetch on first visit
         try:
@@ -333,6 +334,7 @@ def company_overview(request: Request, ticker: str) -> HTMLResponse:
             "next_earnings": next_earnings,
             "valuation": _svc.get_valuation(ticker),
             "signal_change": _svc.get_signal_change(ticker),
+            "valuation_history": _svc.get_valuation_history(ticker, limit=8),
             "watching": _svc.is_watching(ticker),
             "note": _svc.get_watchlist_note(ticker),
             "tags": _svc.get_watchlist_tags(ticker),

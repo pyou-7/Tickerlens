@@ -331,6 +331,7 @@ def compute_valuation(
     ffo_growth_is_fallback: bool = False,
     ffo_quarters: list[tuple[str, float]] | None = None,
     sic: str | None = None,
+    ni_quarters: list[tuple[str, float]] | None = None,
 ) -> ValuationSignal:
     """Compute the valuation signal from TTM financials and a market price.
 
@@ -809,6 +810,25 @@ def compute_valuation(
         )
         has_context = market_cap is not None or book_value_per_share is not None
 
+        # Stage 0: Margin-driven EPS divergence guard (e.g. FSLR/CTSH/LOPE):
+        # high EPS growth (>=15%) on flat/slow top-line (<6%) reflects margin
+        # expansion or tax credits rather than compounding revenue growth.
+        if (
+            has_context
+            and eps_growth_pct >= 15.0
+            and revenue_growth_pct is not None
+            and revenue_growth_pct < 6.0
+        ):
+            div_cap = 15.0 if revenue_growth_pct <= 2.0 else 22.0
+            if fair_pe > div_cap:
+                fair_pe = div_cap
+                target = ttm_eps_diluted * fair_pe
+                confidence = "Medium"
+                stage_notes.append(
+                    f"Top-line divergence guard: EPS grew {eps_growth_pct:.1f}% while revenue grew only "
+                    f"{revenue_growth_pct:+.1f}% YoY — margin-driven earnings are capped at {div_cap:.1f}× P/E."
+                )
+
         # Stage 1: High-growth reinvestment stage (strong top-line >=15% YoY
         # despite temporarily flat/dipping GAAP EPS from R&D/SBC/expansion).
         if (
@@ -1051,8 +1071,26 @@ def compute_valuation(
         fair_pe_curve, sales_rate_note = _fair_pe_for_growth(
             revenue_growth_pct, ten_year_yield_pct, sic=sic
         )
+        has_sales_context = market_cap is not None or book_value_per_share is not None
+        if hyper_growth and has_sales_context and fair_pe_curve > 18.0:
+            fair_pe_curve = 18.0
+            sales_rate_note = (
+                "Unstable hyper-growth EPS rerouted to sales fallback — fair P/E curve capped at 18.0×."
+            )
         effective_margin = ttm_net_margin
         margin_label = f"TTM net margin {ttm_net_margin * 100:.1f}%"
+        if hyper_growth and ni_quarters and len(ni_quarters) >= 4:
+            vals = sorted(v for _, v in ni_quarters)
+            med_q = (vals[1] + vals[2]) / 2.0 if len(vals) == 4 else vals[len(vals) // 2]
+            max_q = vals[-1]
+            if med_q > 0 and max_q > 3.0 * med_q:
+                norm_margin = (4.0 * med_q) / ttm_revenue
+                if 0 < norm_margin < effective_margin:
+                    effective_margin = norm_margin
+                    margin_label = (
+                        f"Normalized TTM margin {effective_margin * 100:.1f}% "
+                        f"(GAAP {ttm_net_margin * 100:.1f}% skewed by one-off quarter)"
+                    )
         if ttm_free_cash_flow is not None and ttm_free_cash_flow > 0:
             fcf_margin = ttm_free_cash_flow / ttm_revenue
             if ttm_net_margin < 0.12 and fcf_margin > ttm_net_margin * 1.5:

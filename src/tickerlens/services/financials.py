@@ -867,6 +867,17 @@ class SignalChange(BaseModel):
     current_signal: str  # e.g. "Buy"
 
 
+class ValuationSnapshot(BaseModel):
+    """One historical valuation point for the Overview Signal History timeline."""
+
+    as_of: dt.date
+    price: float | None
+    target_price: float | None
+    upside_pct: float | None
+    signal: str
+    method: str
+
+
 class WatchlistRow(BaseModel):
     """One pinned company for the home screen (PRD §4.6)."""
 
@@ -2158,10 +2169,20 @@ class FinancialsService:
             if ttm.net_income is not None and avg_equity and avg_equity > 0:
                 roe_pct = ttm.net_income / avg_equity * 100
 
+            ni_quarters: list[tuple[str, float]] | None = None
+            if len(rows) >= 4:
+                ni_win = [
+                    (f"{r.fiscal_year}{r.fiscal_period}", r.net_income)
+                    for r in rows[:4]
+                ]
+                if all(v is not None for _, v in ni_win):
+                    ni_quarters = [(lbl, float(v)) for lbl, v in ni_win]
+
             return compute_valuation(
                 ticker=ticker.upper(),
                 current_price=effective_price,
                 sic=company.sic,
+                ni_quarters=ni_quarters,
                 ttm_eps_diluted=ttm.eps_diluted,
                 eps_growth_pct=growth_pct,
                 ttm_revenue=ttm.revenue,
@@ -2333,6 +2354,38 @@ class FinancialsService:
                 previous_date=previous.as_of,
                 current_signal=latest.signal,
             )
+        finally:
+            if session is None and self._session is None:
+                db.close()
+
+    def get_valuation_history(
+        self, ticker: str, limit: int = 8, session: Session | None = None
+    ) -> list[ValuationSnapshot]:
+        """Return recent valuation snapshots (newest first) for the Overview timeline."""
+        cik = _resolve_cik(self.edgar_client, ticker)
+        db = session or self._session or get_session()
+        try:
+            snaps = (
+                db.execute(
+                    select(ValuationHistory)
+                    .where(ValuationHistory.cik == cik)
+                    .order_by(ValuationHistory.as_of.desc())
+                    .limit(limit)
+                )
+                .scalars()
+                .all()
+            )
+            return [
+                ValuationSnapshot(
+                    as_of=s.as_of,
+                    price=s.price,
+                    target_price=s.target_price,
+                    upside_pct=s.upside_pct,
+                    signal=s.signal,
+                    method=s.method,
+                )
+                for s in snaps
+            ]
         finally:
             if session is None and self._session is None:
                 db.close()
@@ -3310,19 +3363,22 @@ class FinancialsService:
         overview = self.get_overview(ticker, session=session)
         val = self.get_valuation(ticker, session=session)
         try:
-            detail = self.get_detail(ticker, session=session)
+            detail = self.get_detail(ticker, session=session, backfill_disclosures=False)
         except Exception:
             detail = None
         rows = self.get_stored_quarters(ticker, session=session)
         # SIC drives REIT-aware thesis copy in generate_ai_analysis (batch 88);
         # a local Company lookup — no network, never raises the briefing.
         sic: str | None = None
+        db = session or self._session or get_session()
         try:
-            db = session or self._session or get_session()
             company = db.get(Company, overview.cik)
             sic = company.sic if company else None
         except Exception:
             sic = None
+        finally:
+            if session is None and self._session is None:
+                db.close()
         return generate_ai_analysis(
             overview=overview, detail=detail, valuation=val, rows=rows, sic=sic
         )
@@ -3449,6 +3505,7 @@ class FinancialsService:
         chart_from: str | None = None,
         chart_to: str | None = None,
         session: Session | None = None,
+        backfill_disclosures: bool = True,
     ) -> DetailContext:
         """Return everything the detail / time-slicer page needs.
 
@@ -3496,7 +3553,7 @@ class FinancialsService:
             # is still missing (e.g. AVGO/INTU before the batch-50 guidance
             # extractor fix); a highlights-only trigger would never backfill
             # them.
-            if any(
+            if backfill_disclosures and any(
                 _is_blank_disclosure(r.press_release_highlights)
                 or _is_blank_disclosure(r.management_guidance)
                 or _is_blank_disclosure(r.transcript_excerpts)

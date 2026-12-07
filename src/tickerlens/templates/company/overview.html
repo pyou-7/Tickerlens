@@ -132,7 +132,7 @@
 <!-- 1. DECISION SUMMARY (EDITORIAL MEMO CARD)                                   -->
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
 {% if valuation or ai_analysis %}
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-6 sm:p-7 mb-8 space-y-6 animate-rise animate-rise-delay-1" x-data="{ showRationale: false }">
+<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-6 sm:p-7 mb-8 space-y-6 animate-rise animate-rise-delay-1" x-data="{ showRationale: false, showHistory: false }">
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
     <!-- Left: Valuation Signal & Price Target -->
     {% if valuation %}
@@ -202,13 +202,22 @@
         </div>
       </div>
 
-      <!-- Collapsible Model Rationale -->
+      <!-- Collapsible Model Rationale & Signal History -->
       <div>
-        <button type="button" @click="showRationale = !showRationale"
-                class="text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] inline-flex items-center gap-1 transition cursor-pointer">
-          <span x-text="showRationale ? 'Hide rationale' : 'Why this target?'">Why this target?</span>
-          <span class="text-[10px]" x-text="showRationale ? '▲' : '▼'">▼</span>
-        </button>
+        <div class="flex items-center gap-4 flex-wrap">
+          <button type="button" @click="showRationale = !showRationale; if (showRationale) showHistory = false"
+                  class="text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] inline-flex items-center gap-1 transition cursor-pointer">
+            <span x-text="showRationale ? 'Hide rationale' : 'Why this target?'">Why this target?</span>
+            <span class="text-[10px]" x-text="showRationale ? '▲' : '▼'">▼</span>
+          </button>
+          {% if valuation_history is defined and valuation_history and valuation_history|length > 0 %}
+          <button type="button" @click="showHistory = !showHistory; if (showHistory) showRationale = false"
+                  class="text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] inline-flex items-center gap-1 transition cursor-pointer">
+            <span x-text="showHistory ? 'Hide history' : 'Signal history (' + {{ valuation_history|length }} + ')'">Signal history ({{ valuation_history|length }})</span>
+            <span class="text-[10px]" x-text="showHistory ? '▲' : '▼'">▼</span>
+          </button>
+          {% endif %}
+        </div>
         <div x-show="showRationale" x-cloak class="mt-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] border border-stone-200/70 dark:border-white/[0.06] text-xs text-stone-600 dark:text-stone-300 space-y-2">
           <ul class="space-y-1">
             {% for point in valuation.reasoning %}
@@ -223,6 +232,35 @@
           {% endif %}
           <p class="text-[11px] text-stone-400 dark:text-stone-500">Method: {{ valuation.method | upper }} · SEC EDGAR primary filings. Not investment advice.</p>
         </div>
+
+        {% if valuation_history is defined and valuation_history and valuation_history|length > 0 %}
+        <div x-show="showHistory" x-cloak class="mt-3 pt-3 border-t border-stone-200/70 dark:border-white/[0.07]">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-[10px] uppercase tracking-[0.1em] text-stone-400 dark:text-stone-500 border-b border-stone-200/60 dark:border-white/[0.06]">
+                <th class="pb-1.5 text-left font-medium">Date</th>
+                <th class="pb-1.5 text-left font-medium">Signal</th>
+                <th class="pb-1.5 text-right font-medium">Price → Target</th>
+                <th class="pb-1.5 text-right font-medium">Upside</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200/50 dark:divide-white/[0.05] font-mono tabular-nums">
+              {% for h in valuation_history %}
+              <tr>
+                <td class="py-1.5 text-stone-500 dark:text-stone-400">{{ h.as_of }}</td>
+                <td class="py-1.5 font-sans font-medium text-[#181817] dark:text-[#F4F3EE]">{{ h.signal }}</td>
+                <td class="py-1.5 text-right text-stone-600 dark:text-stone-300">
+                  {{ fmt_price(h.price) }} → {{ fmt_price(h.target_price) }}
+                </td>
+                <td class="py-1.5 text-right {{ 'text-emerald-700 dark:text-emerald-400' if (h.upside_pct is not none and h.upside_pct >= 0) else 'text-rose-700 dark:text-rose-400' }}">
+                  {{ "%+.1f%%"|format(h.upside_pct) if h.upside_pct is not none else "—" }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
       </div>
     </div>
     {% endif %}
