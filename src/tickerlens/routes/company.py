@@ -212,11 +212,14 @@ def company_overview(request: Request, ticker: str) -> HTMLResponse:
         except Exception as exc:
             raise HTTPException(status_code=404, detail=f"Could not fetch data for {ticker}: {exc}") from exc
 
+    from tickerlens.data.yahoo import peeked_day_change_pct
+
     return templates.TemplateResponse(
         request=request,
         name="company/overview.html",
         context={
             "overview": overview,
+            "day_change_pct": peeked_day_change_pct(ticker),
             "valuation": _svc.get_valuation(ticker),
             "signal_change": _svc.get_signal_change(ticker),
             "watching": _svc.is_watching(ticker),
@@ -796,11 +799,14 @@ def refresh_company(request: Request, ticker: str) -> HTMLResponse:
         overview = _svc.get_overview(ticker)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+    from tickerlens.data.yahoo import peeked_day_change_pct
+
     return templates.TemplateResponse(
         request=request,
         name="company/overview.html",
         context={
             "overview": overview,
+            "day_change_pct": peeked_day_change_pct(ticker),
             "valuation": _svc.get_valuation(ticker),
             "signal_change": _svc.get_signal_change(ticker),
             "watching": _svc.is_watching(ticker),

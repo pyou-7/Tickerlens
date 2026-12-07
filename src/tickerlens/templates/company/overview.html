@@ -70,6 +70,11 @@
       {% if overview.last_price %}
         <span class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181817] dark:text-[#F4F3EE] tabular-nums">{{ fmt_price(overview.last_price) }}</span>
       {% endif %}
+      {% if day_change_pct is defined and day_change_pct is not none %}
+        <span class="font-mono text-xs font-medium tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if day_change_pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+          {{ "%+.2f"|format(day_change_pct) }}% today
+        </span>
+      {% endif %}
       {% if overview.market_cap %}
         <span class="text-xs text-stone-500 dark:text-stone-400 tabular-nums">Market cap <span class="font-medium text-[#181817] dark:text-[#F4F3EE]">{{ fmt_large(overview.market_cap) }}</span></span>
       {% endif %}

@@ -17,25 +17,19 @@
 
 {% macro change_badge(pct) %}
   {%- if pct is not none -%}
-    {%- if pct >= 0 -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tabular-nums">
-        ▲ +{{ "%.1f"|format(pct) }}%
-      </span>
-    {%- else -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
-        ▼ {{ "%.1f"|format(pct) }}%
-      </span>
-    {%- endif -%}
+    <span class="font-mono text-xs font-medium tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+      {{ "%+.1f"|format(pct) }}%
+    </span>
   {%- else -%}
-    <span class="text-stone-400 dark:text-stone-600 text-xs font-medium">—</span>
+    <span class="text-stone-400 dark:text-stone-600 text-xs">—</span>
   {%- endif -%}
 {%- endmacro %}
 
 {% macro net_margin(net_inc, rev) -%}
   {%- if net_inc is not none and rev is not none and rev != 0 -%}
     {%- set margin = (net_inc / rev) * 100 -%}
-    <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md {{ 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' if margin >= 0 else 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800' }} tabular-nums">
-      Margin {{ "%.1f"|format(margin) }}%
+    <span class="font-mono text-[11px] tabular-nums {{ 'text-stone-500 dark:text-stone-400' if margin >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+      {{ "%.1f"|format(margin) }}% margin
     </span>
   {%- endif -%}
 {%- endmacro %}

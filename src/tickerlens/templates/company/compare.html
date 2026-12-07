@@ -20,27 +20,21 @@
 
 {% macro delta_pct(pct) %}
   {%- if pct is not none -%}
-    {%- if pct >= 0 -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tabular-nums">
-        ▲ +{{ "%.1f"|format(pct) }}%
-      </span>
-    {%- else -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
-        ▼ {{ "%.1f"|format(pct) }}%
-      </span>
-    {%- endif -%}
+    <span class="font-mono text-[13px] font-medium tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+      {{ "%+.1f"|format(pct) }}%
+    </span>
   {%- else -%}
-    <span class="text-stone-400 dark:text-stone-600 text-xs font-medium">—</span>
+    <span class="text-stone-400 dark:text-stone-600 text-xs">—</span>
   {%- endif -%}
 {% endmacro %}
 
 {% macro cmp_row(label, a_val, b_val, delta, money=true) %}
-<tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
-  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium whitespace-nowrap">{{ label }}</td>
-  <td class="px-5 py-3.5 text-[#181817] dark:text-[#F4F3EE] text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</td>
-  <td class="px-5 py-3.5 text-[#181817] dark:text-[#F4F3EE] text-right font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</td>
-  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 text-right font-medium tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(delta.absolute) }}{% else %}{{ fmt_eps(delta.absolute) }}{% endif %}</td>
-  <td class="px-5 py-3.5 text-right whitespace-nowrap">{{ delta_pct(delta.pct) }}</td>
+<tr class="hover:bg-stone-100/60 dark:hover:bg-white/[0.03] transition-colors">
+  <td class="py-3.5 pr-4 text-[13px] text-stone-600 dark:text-stone-300 whitespace-nowrap">{{ label }}</td>
+  <td class="py-3.5 px-4 text-[#181817] dark:text-[#F4F3EE] text-right font-mono text-[14px] font-semibold tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</td>
+  <td class="py-3.5 px-4 text-stone-500 dark:text-stone-400 text-right font-mono text-[14px] tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</td>
+  <td class="py-3.5 px-4 text-stone-600 dark:text-stone-300 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">{% if money %}{{ fmt_large(delta.absolute) }}{% else %}{{ fmt_eps(delta.absolute) }}{% endif %}</td>
+  <td class="py-3.5 pl-4 text-right whitespace-nowrap">{{ delta_pct(delta.pct) }}</td>
 </tr>
 {% endmacro %}
 
@@ -148,20 +142,20 @@
   </div>
 </div>
 
-<!-- Comparison table -->
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs">
+<!-- Open Editorial Comparison Table -->
+<div class="mb-8 animate-rise animate-rise-delay-2">
   <div class="overflow-x-auto">
-    <table class="w-full text-sm">
+    <table class="w-full text-sm border-collapse">
       <thead>
-        <tr class="text-left border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#161615]/60">
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Metric</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-[#181817] dark:text-[#F4F3EE] text-right">{{ ctx.period_a_label }}{% if ctx.mode == 'yearly' and 0 < ctx.a.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.a.quarters_count }} of 4 quarters</div>{% endif %}</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">{{ ctx.period_b_label }}{% if ctx.mode == 'yearly' and 0 < ctx.b.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.b.quarters_count }} of 4 quarters</div>{% endif %}</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">Δ (A − B)</th>
-          <th class="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">Δ %</th>
+        <tr class="text-left border-b border-stone-200/80 dark:border-white/[0.1]">
+          <th class="pb-3 pr-4 text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">Metric</th>
+          <th class="pb-3 px-4 text-[11px] uppercase tracking-[0.12em] font-semibold text-[#181817] dark:text-[#F4F3EE] text-right">{{ ctx.period_a_label }}{% if ctx.mode == 'yearly' and 0 < ctx.a.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.a.quarters_count }} of 4 quarters</div>{% endif %}</th>
+          <th class="pb-3 px-4 text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500 text-right">{{ ctx.period_b_label }}{% if ctx.mode == 'yearly' and 0 < ctx.b.quarters_count < 4 %}<div class="normal-case font-medium text-amber-600 dark:text-amber-400">partial — {{ ctx.b.quarters_count }} of 4 quarters</div>{% endif %}</th>
+          <th class="pb-3 px-4 text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500 text-right">Δ (A − B)</th>
+          <th class="pb-3 pl-4 text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500 text-right">Δ %</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
+      <tbody class="divide-y divide-stone-200/60 dark:divide-white/[0.07]">
         {{ cmp_row("Revenue", ctx.a.kpi.revenue, ctx.b.kpi.revenue, ctx.deltas.revenue) }}
         {{ cmp_row("Net Income", ctx.a.kpi.net_income, ctx.b.kpi.net_income, ctx.deltas.net_income) }}
         {{ cmp_row("EPS (Basic)", ctx.a.kpi.eps_basic, ctx.b.kpi.eps_basic, ctx.deltas.eps_basic, money=false) }}
