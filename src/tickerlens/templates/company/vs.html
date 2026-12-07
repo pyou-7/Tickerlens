@@ -20,41 +20,48 @@
 
 {% macro delta_pct(pct) %}
   {%- if pct is not none -%}
-    {%- if pct >= 0 -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tabular-nums">
-        ▲ +{{ "%.1f"|format(pct) }}%
-      </span>
-    {%- else -%}
-      <span class="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 tabular-nums">
-        ▼ {{ "%.1f"|format(pct) }}%
-      </span>
-    {%- endif -%}
+    <span class="font-mono text-xs tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if pct >= 0 else 'text-rose-700 dark:text-rose-400' }}">
+      {{ "%+.1f"|format(pct) }}%
+    </span>
   {%- else -%}
-    <span class="text-stone-400 dark:text-stone-600 text-xs font-medium">—</span>
+    <span class="text-stone-400 dark:text-stone-600 text-xs">—</span>
   {%- endif -%}
 {% endmacro %}
 
-{% macro vs_row(label, a_val, b_val, a_pct=none, b_pct=none, money=true) %}
-<tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
-  <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium whitespace-nowrap">{{ label }}</td>
-  <td class="px-5 py-3.5 text-right whitespace-nowrap">
-    <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold tabular-nums">{% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}</span>
-    {% if a_pct is not none %}<div class="mt-1">{{ delta_pct(a_pct) }}</div>{% endif %}
+{% macro vs_row(label, a_val, b_val, a_pct=none, b_pct=none, money=true, highlight_winner=true) %}
+{% set a_wins = highlight_winner and a_val is not none and b_val is not none and a_val > b_val %}
+{% set b_wins = highlight_winner and a_val is not none and b_val is not none and b_val > a_val %}
+<tr class="group hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+  <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400 whitespace-nowrap">{{ label }}</td>
+  <td class="py-4 px-4 text-right whitespace-nowrap">
+    <div class="inline-flex items-baseline justify-end gap-2.5">
+      {% if a_pct is not none %}{{ delta_pct(a_pct) }}{% endif %}
+      <span class="font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (a_wins or not b_wins) else 'font-normal text-stone-500 dark:text-stone-400' }}">
+        {% if money %}{{ fmt_large(a_val) }}{% else %}{{ fmt_eps(a_val) }}{% endif %}
+      </span>
+    </div>
   </td>
-  <td class="px-5 py-3.5 text-right whitespace-nowrap">
-    <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold tabular-nums">{% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}</span>
-    {% if b_pct is not none %}<div class="mt-1">{{ delta_pct(b_pct) }}</div>{% endif %}
+  <td class="py-4 pl-4 text-right whitespace-nowrap">
+    <div class="inline-flex items-baseline justify-end gap-2.5">
+      {% if b_pct is not none %}{{ delta_pct(b_pct) }}{% endif %}
+      <span class="font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (b_wins or not a_wins) else 'font-normal text-stone-500 dark:text-stone-400' }}">
+        {% if money %}{{ fmt_large(b_val) }}{% else %}{{ fmt_eps(b_val) }}{% endif %}
+      </span>
+    </div>
   </td>
 </tr>
 {% endmacro %}
 
 {% macro signal_badge(signal) -%}
-  {%- if signal in ["Strong Buy", "Buy"] -%}{% set sc = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800" %}
-  {%- elif signal == "Hold" -%}{% set sc = "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800" %}
-  {%- elif signal in ["Sell", "Strong Sell"] -%}{% set sc = "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800" %}
-  {%- else -%}{% set sc = "bg-stone-100 dark:bg-white/[0.08] text-stone-600 dark:text-stone-400 border-stone-200/80 dark:border-white/[0.1]" %}
+  {%- if signal in ["Strong Buy", "Buy"] -%}{% set dot = "bg-emerald-500" %}{% set txt = "text-emerald-800 dark:text-emerald-300" %}
+  {%- elif signal == "Hold" -%}{% set dot = "bg-stone-400" %}{% set txt = "text-stone-600 dark:text-stone-300" %}
+  {%- elif signal in ["Sell", "Strong Sell"] -%}{% set dot = "bg-rose-500" %}{% set txt = "text-rose-800 dark:text-rose-300" %}
+  {%- else -%}{% set dot = "bg-stone-400" %}{% set txt = "text-stone-500 dark:text-stone-400" %}
   {%- endif -%}
-  <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ sc }}">{{ signal }}</span>
+  <span class="inline-flex items-center gap-1.5 text-xs font-medium {{ txt }}">
+    <span class="w-1.5 h-1.5 rounded-full {{ dot }}"></span>
+    <span>{{ signal }}</span>
+  </span>
 {%- endmacro %}
 
 {% block content %}
@@ -131,31 +138,55 @@
 </div>
 {% endif %}
 
-<!-- Head-to-Head Scorecard -->
+<!-- Head-to-Head Scorecard (Swiss Editorial — zero nested boxes) -->
 {% if vs.a.composite_score is not none and vs.b.composite_score is not none %}
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] p-5 sm:p-6 mb-6 space-y-5 animate-rise animate-rise-delay-1"
-     x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 100)">
-  <div class="flex items-baseline justify-between gap-3 flex-wrap">
-    <div>
-      <div class="text-[11px] font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">Head-to-Head Scorecard</div>
-      <div class="text-base sm:text-lg font-serif text-[#181817] dark:text-[#F4F3EE] mt-0.5">
-        {% if vs.a.composite_score > vs.b.composite_score %}
-          <span class="font-mono font-semibold">{{ vs.a.ticker }}</span> leads on fundamentals ({{ vs.a.composite_score }} vs {{ vs.b.composite_score }})
-        {% elif vs.b.composite_score > vs.a.composite_score %}
-          <span class="font-mono font-semibold">{{ vs.b.ticker }}</span> leads on fundamentals ({{ vs.b.composite_score }} vs {{ vs.a.composite_score }})
+{% set a_leads_all = vs.a.composite_score > vs.b.composite_score %}
+{% set b_leads_all = vs.b.composite_score > vs.a.composite_score %}
+<section class="mb-10 pt-2 pb-8 border-b border-stone-200/70 dark:border-white/[0.08] animate-rise animate-rise-delay-1"
+         x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 90)">
+
+  <!-- Typographic Score Face-Off -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-end pb-7 border-b border-stone-200/60 dark:border-white/[0.06]">
+    <div class="md:col-span-6 space-y-1.5">
+      <div class="text-[11px] font-medium uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500">Head-to-Head Scorecard</div>
+      <h2 class="font-serif text-2xl sm:text-[28px] font-normal tracking-tight text-[#181817] dark:text-[#F4F3EE] leading-snug">
+        {% if a_leads_all %}
+          {{ vs.a.ticker }} leads by {{ vs.a.composite_score - vs.b.composite_score }} points on fundamentals.
+        {% elif b_leads_all %}
+          {{ vs.b.ticker }} leads by {{ vs.b.composite_score - vs.a.composite_score }} points on fundamentals.
         {% else %}
-          Evenly matched on fundamentals ({{ vs.a.composite_score }} vs {{ vs.b.composite_score }})
+          Evenly matched on overall fundamentals.
         {% endif %}
-      </div>
+      </h2>
     </div>
-    <div class="flex items-center gap-2 text-xs font-mono">
-      <span class="text-[#181817] dark:text-[#F4F3EE] font-semibold">{{ vs.a.ticker }} {{ vs.a.composite_score }}</span>
-      <span class="text-stone-300 dark:text-stone-600">/</span>
-      <span class="text-stone-500 dark:text-stone-400 font-semibold">{{ vs.b.ticker }} {{ vs.b.composite_score }}</span>
+
+    <div class="md:col-span-6 flex items-baseline md:justify-end gap-8 sm:gap-12">
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-1.5 text-xs font-mono text-stone-500 dark:text-stone-400">
+          {% if a_leads_all %}<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{% endif %}
+          <span>{{ vs.a.ticker }}</span>
+        </div>
+        <div class="font-mono text-3xl sm:text-4xl font-light tracking-tight tabular-nums {{ 'text-[#181817] dark:text-[#F4F3EE]' if a_leads_all else 'text-stone-400 dark:text-stone-500' }}">
+          {{ vs.a.composite_score }}<span class="text-xs text-stone-400 dark:text-stone-600 ml-0.5">/100</span>
+        </div>
+      </div>
+
+      <div class="h-10 w-px bg-stone-200/80 dark:bg-white/[0.08]"></div>
+
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-1.5 text-xs font-mono text-stone-500 dark:text-stone-400">
+          {% if b_leads_all %}<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{% endif %}
+          <span>{{ vs.b.ticker }}</span>
+        </div>
+        <div class="font-mono text-3xl sm:text-4xl font-light tracking-tight tabular-nums {{ 'text-[#181817] dark:text-[#F4F3EE]' if b_leads_all else 'text-stone-400 dark:text-stone-500' }}">
+          {{ vs.b.composite_score }}<span class="text-xs text-stone-400 dark:text-stone-600 ml-0.5">/100</span>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <!-- 4 Precision Factor Rows (0–100 true scale, 2px hairline bars, zero boxes) -->
+  <div class="divide-y divide-stone-200/60 dark:divide-white/[0.06]">
     {% for label, a_sc, b_sc in [
       ("Growth", vs.a.growth_score, vs.b.growth_score),
       ("Margins & Profitability", vs.a.profitability_score, vs.b.profitability_score),
@@ -163,68 +194,77 @@
       ("Valuation", vs.a.valuation_score, vs.b.valuation_score),
     ] %}
     {% if a_sc is not none and b_sc is not none %}
-      {% set total = (a_sc + b_sc) if (a_sc + b_sc) > 0 else 1 %}
-      {% set a_pct = ((a_sc / total) * 100) | round(1) %}
-      <div class="p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#161615] space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-mono font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if a_sc > b_sc else 'text-stone-500 dark:text-stone-400' }}">{{ vs.a.ticker }} {{ a_sc }}</span>
-          <span class="text-[11px] font-medium text-stone-500 dark:text-stone-400">{{ label }}</span>
-          <span class="font-mono font-semibold tabular-nums {{ 'text-emerald-700 dark:text-emerald-400' if b_sc > a_sc else 'text-stone-500 dark:text-stone-400' }}">{{ b_sc }} {{ vs.b.ticker }}</span>
+      {% set a_win = a_sc > b_sc %}
+      {% set b_win = b_sc > a_sc %}
+      <div class="py-3.5 grid grid-cols-12 items-center gap-3 sm:gap-5">
+        <div class="col-span-12 sm:col-span-4 text-[13px] text-stone-600 dark:text-stone-400">{{ label }}</div>
+
+        <div class="col-span-6 sm:col-span-4 flex items-center gap-3">
+          <span class="font-mono text-xs tabular-nums w-7 text-right {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if a_win else 'text-stone-400 dark:text-stone-500' }}">{{ a_sc }}</span>
+          <div class="flex-1 h-[2px] bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+            <div class="h-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if a_win else 'bg-stone-400/60 dark:bg-stone-600' }}"
+                 :style="ready ? 'width: {{ a_sc }}%' : 'width: 0%'"></div>
+          </div>
+          <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 sm:hidden">{{ vs.a.ticker }}</span>
         </div>
-        <div class="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden flex gap-0.5">
-          <div class="h-full rounded-l-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if a_sc >= b_sc else 'bg-stone-400/70 dark:bg-stone-600' }}"
-               :style="ready ? 'width: {{ a_pct }}%' : 'width: 50%'"></div>
-          <div class="h-full flex-1 rounded-r-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if b_sc > a_sc else 'bg-stone-300/80 dark:bg-white/[0.15]' }}"></div>
+
+        <div class="col-span-6 sm:col-span-4 flex items-center gap-3">
+          <span class="font-mono text-xs tabular-nums w-7 text-right {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if b_win else 'text-stone-400 dark:text-stone-500' }}">{{ b_sc }}</span>
+          <div class="flex-1 h-[2px] bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden">
+            <div class="h-full transition-all duration-700 ease-out {{ 'bg-[#181817] dark:bg-[#F4F3EE]' if b_win else 'bg-stone-400/60 dark:bg-stone-600' }}"
+                 :style="ready ? 'width: {{ b_sc }}%' : 'width: 0%'"></div>
+          </div>
+          <span class="text-[10px] font-mono text-stone-400 dark:text-stone-500 sm:hidden">{{ vs.b.ticker }}</span>
         </div>
       </div>
     {% endif %}
     {% endfor %}
   </div>
-</div>
+</section>
 {% endif %}
 
-<!-- Comparison table -->
-<div class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] overflow-hidden mb-8 shadow-xs animate-rise animate-rise-delay-2">
+<!-- Open Editorial Comparison Table (zero heavy pill clutter) -->
+<section class="mb-8 animate-rise animate-rise-delay-2">
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-stone-200/80 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#161615]/60">
-          <th class="px-5 py-3 text-left text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Metric</th>
-          <th class="px-5 py-3 text-right">
-            <a href="/company/{{ vs.a.ticker }}" class="font-mono text-sm font-bold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.a.ticker }}</a>
-            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-medium">{{ vs.a.period_label }}</div>
+        <tr class="border-b border-stone-200/80 dark:border-white/[0.1]">
+          <th class="pb-3 pr-4 text-left text-[11px] uppercase tracking-[0.12em] font-medium text-stone-400 dark:text-stone-500">Financials</th>
+          <th class="pb-3 px-4 text-right">
+            <a href="/company/{{ vs.a.ticker }}" class="font-mono text-sm font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.a.ticker }}</a>
+            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-normal font-mono">{{ vs.a.period_label }}</div>
           </th>
-          <th class="px-5 py-3 text-right">
-            <a href="/company/{{ vs.b.ticker }}" class="font-mono text-sm font-bold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.b.ticker }}</a>
-            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-medium">{{ vs.b.period_label }}</div>
+          <th class="pb-3 pl-4 text-right">
+            <a href="/company/{{ vs.b.ticker }}" class="font-mono text-sm font-semibold text-[#181817] dark:text-[#F4F3EE] hover:underline">{{ vs.b.ticker }}</a>
+            <div class="text-[11px] text-stone-400 dark:text-stone-500 font-normal font-mono">{{ vs.b.period_label }}</div>
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-stone-100 dark:divide-white/[0.06]">
+      <tbody class="divide-y divide-stone-200/60 dark:divide-white/[0.06]">
         {{ vs_row("Revenue", vs.a.kpi.revenue, vs.b.kpi.revenue, vs.a.yoy.revenue, vs.b.yoy.revenue) }}
         {{ vs_row("Net income", vs.a.kpi.net_income, vs.b.kpi.net_income, vs.a.yoy.net_income, vs.b.yoy.net_income) }}
         {{ vs_row("EPS (diluted)", vs.a.kpi.eps_diluted, vs.b.kpi.eps_diluted, vs.a.yoy.eps_diluted, vs.b.yoy.eps_diluted, money=false) }}
         {{ vs_row("Free cash flow", vs.a.kpi.free_cash_flow, vs.b.kpi.free_cash_flow, vs.a.yoy.free_cash_flow, vs.b.yoy.free_cash_flow) }}
-        {{ vs_row("Share price", vs.a.last_price, vs.b.last_price, money=false) }}
+        {{ vs_row("Share price", vs.a.last_price, vs.b.last_price, money=false, highlight_winner=false) }}
         {{ vs_row("Market cap", vs.a.market_cap, vs.b.market_cap) }}
-        <tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
-          <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium">Valuation signal</td>
-          <td class="px-5 py-3.5 text-right">{{ signal_badge(vs.a.signal) }}</td>
-          <td class="px-5 py-3.5 text-right">{{ signal_badge(vs.b.signal) }}</td>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">Valuation signal</td>
+          <td class="py-4 px-4 text-right">{{ signal_badge(vs.a.signal) }}</td>
+          <td class="py-4 pl-4 text-right">{{ signal_badge(vs.b.signal) }}</td>
         </tr>
-        <tr class="hover:bg-[#FAF9F6] dark:hover:bg-white/[0.04] transition">
-          <td class="px-5 py-3.5 text-stone-700 dark:text-stone-300 font-medium">Implied upside to target</td>
-          <td class="px-5 py-3.5 text-right">{{ delta_pct(vs.a.upside_pct) }}</td>
-          <td class="px-5 py-3.5 text-right">{{ delta_pct(vs.b.upside_pct) }}</td>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">Implied upside to target</td>
+          <td class="py-4 px-4 text-right">{{ delta_pct(vs.a.upside_pct) }}</td>
+          <td class="py-4 pl-4 text-right">{{ delta_pct(vs.b.upside_pct) }}</td>
         </tr>
       </tbody>
     </table>
   </div>
-</div>
+</section>
 
 {% if vs.a.period_label != vs.b.period_label %}
 <p class="text-stone-500 dark:text-stone-400 text-xs mb-2">Note: latest reported quarters differ ({{ vs.a.period_label }} vs {{ vs.b.period_label }}) — fiscal calendars don't align.</p>
 {% endif %}
-<p class="text-stone-500 dark:text-stone-400 text-xs">▲▼ badges are year-over-year change on each company's own latest quarter.</p>
+<p class="text-stone-400 dark:text-stone-500 text-xs">Percentages next to financial metrics show year-over-year change on each company's latest reported quarter.</p>
 
 {% endblock %}
