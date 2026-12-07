@@ -296,6 +296,13 @@ def test_price_history_endpoint_and_overview_chart(isolated_env):
         assert payload["range"] == "1y"
         assert len(payload["points"]) == 2
 
+        for rk in ("now", "1d", "ytd"):
+            r = client.get(f"/company/AAPL/price-history?range={rk}")
+            assert r.status_code == 200
+            assert r.json()["range"] == rk
+            if rk in ("now", "1d"):
+                assert "no-cache" in r.headers.get("cache-control", "")
+
     ov = client.get("/company/AAPL")
     assert ov.status_code == 200
     assert "Price history" in ov.text

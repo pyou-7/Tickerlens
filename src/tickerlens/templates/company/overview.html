@@ -295,14 +295,19 @@
        points: [],
        cache: {},
        hoverIdx: null,
+       liveTimer: null,
        modelTarget: {{ valuation.target_price if (valuation and valuation.target_price is not none) else 'null' }},
        buyTarget: {{ target_price if (target_price is defined and target_price is not none) else 'null' }},
        W: 720, H: 185, PAD_X: 6, PAD_Y: 16,
-       async load(r) {
+       async load(r, force = false) {
          this.range = r;
          this.hoverIdx = null;
-         if (this.cache[r]) { this.points = this.cache[r]; this.loading = false; return; }
-         this.loading = true;
+         if (this.liveTimer) { clearInterval(this.liveTimer); this.liveTimer = null; }
+         if (r === 'now') {
+           this.liveTimer = setInterval(() => { if (this.range === 'now') this.load('now', true); }, 30000);
+         }
+         if (!force && r !== 'now' && this.cache[r]) { this.points = this.cache[r]; this.loading = false; return; }
+         this.loading = !this.points.length || !force;
          try {
            const res = await fetch('/company/' + encodeURIComponent(this.ticker) + '/price-history?range=' + r);
            if (res.ok) {
@@ -384,11 +389,17 @@
       </template>
     </div>
 
-    <div class="inline-flex items-center rounded-full p-0.5 bg-stone-100 dark:bg-white/[0.06] text-[11px] font-mono">
-      <template x-for="opt in [['1m','1M'],['6m','6M'],['1y','1Y'],['5y','5Y']]" :key="opt[0]">
+    <div class="inline-flex items-center rounded-full p-0.5 bg-stone-100 dark:bg-white/[0.06] text-[11px] font-mono overflow-x-auto max-w-full">
+      <button type="button" @click="load('now', true); if(window.triggerHaptic)window.triggerHaptic('light')"
+              :class="range === 'now' ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]'"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full transition cursor-pointer shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" :class="range === 'now' && 'animate-pulse'"></span>
+        <span>Now</span>
+      </button>
+      <template x-for="opt in [['1d','1D'],['1m','1M'],['6m','6M'],['ytd','YTD'],['1y','1Y'],['5y','5Y']]" :key="opt[0]">
         <button type="button" @click="load(opt[0]); if(window.triggerHaptic)window.triggerHaptic('light')"
                 :class="range === opt[0] ? 'bg-white dark:bg-[#1E1E1C] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-2xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE]'"
-                class="px-2.5 py-0.5 rounded-full transition cursor-pointer" x-text="opt[1]"></button>
+                class="px-2.5 py-0.5 rounded-full transition cursor-pointer shrink-0" x-text="opt[1]"></button>
       </template>
     </div>
   </div>

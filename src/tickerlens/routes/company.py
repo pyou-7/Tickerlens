@@ -176,15 +176,16 @@ def earnings_calendar(
 @router.get("/company/{ticker}/price-history")
 def company_price_history(
     ticker: str,
-    range: Literal["1m", "6m", "1y", "5y"] = "1y",
+    range: Literal["now", "1d", "1m", "6m", "ytd", "1y", "5y"] = "1y",
 ) -> JSONResponse:
-    """TTL-cached historical price series for the Overview interactive price chart."""
+    """TTL-cached historical or real-time intraday price series for Overview."""
     from tickerlens.data.yahoo import get_price_history
 
     pts = get_price_history(ticker.upper(), range_key=range)
+    cache_hdr = "no-cache" if range in ("now", "1d") else "public, max-age=300"
     return JSONResponse(
         content={"ticker": ticker.upper(), "range": range, "points": pts},
-        headers={"Cache-Control": "public, max-age=300"},
+        headers={"Cache-Control": cache_hdr},
     )
 
 

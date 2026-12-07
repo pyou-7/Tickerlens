@@ -358,33 +358,41 @@ def batch_fetch_prices(tickers: list[str]) -> dict[str, float]:
 
 _history_cache_lock = threading.Lock()
 _history_cache: dict[tuple[str, str], tuple[float, list[dict[str, object]]]] = {}
-_HISTORY_TTL_SECONDS = 900.0
-_HISTORY_PERIOD_MAP: dict[str, tuple[str, str]] = {
-    "1m": ("1mo", "1d"),
-    "6m": ("6mo", "1d"),
-    "1y": ("1y", "1d"),
-    "5y": ("5y", "1wk"),
+_HISTORY_PERIOD_MAP: dict[str, tuple[str, str, float]] = {
+    "now": ("1d", "1m", 30.0),
+    "1d": ("1d", "5m", 60.0),
+    "1m": ("1mo", "1d", 900.0),
+    "6m": ("6mo", "1d", 900.0),
+    "ytd": ("ytd", "1d", 900.0),
+    "1y": ("1y", "1d", 900.0),
+    "5y": ("5y", "1wk", 900.0),
 }
 
 
 def get_price_history(ticker: str, range_key: str = "1y") -> list[dict[str, object]]:
-    """Return TTL-cached historical closing prices ``[{"d": "YYYY-MM-DD", "p": 123.45}, ...]``.
+    """Return TTL-cached historical or intraday prices ``[{"d": "...", "p": 123.45}, ...]``.
 
-    Supports ``1m``, ``6m``, ``1y``, ``5y``. Runs on the bounded Yahoo thread
-    pool with a timeout and never raises (returns ``[]`` on failure).
+    Supports ``now`` (1m live ticks, 30s TTL), ``1d`` (5m intraday, 60s TTL),
+    ``1m``, ``6m``, ``ytd``, ``1y``, ``5y``. Never raises (returns ``[]`` on failure).
     """
     rk = range_key.lower() if range_key else "1y"
-    period, interval = _HISTORY_PERIOD_MAP.get(rk, ("1y", "1d"))
+    period, interval, ttl = _HISTORY_PERIOD_MAP.get(rk, ("1y", "1d", 900.0))
+    intraday = rk in ("now", "1d")
     sym = yahoo_symbol(ticker)
     cache_key = (sym, rk)
     now = time.monotonic()
     with _history_cache_lock:
         hit = _history_cache.get(cache_key)
-        if hit is not None and (now - hit[0]) < _HISTORY_TTL_SECONDS:
+        if hit is not None and (now - hit[0]) < ttl:
             return hit[1]
 
     def _fetch() -> list[dict[str, object]]:
-        hist = yf.Ticker(sym).history(period=period, interval=interval, auto_adjust=True)
+        hist = yf.Ticker(sym).history(
+            period=period,
+            interval=interval,
+            auto_adjust=True,
+            prepost=(rk == "now"),
+        )
         if hist is None or hist.empty or "Close" not in hist.columns:
             return []
         series = hist["Close"].dropna()
@@ -393,7 +401,8 @@ def get_price_history(ticker: str, range_key: str = "1y") -> list[dict[str, obje
             try:
                 price = round(float(val), 2)
                 if price > 0:
-                    pts.append({"d": idx.strftime("%Y-%m-%d"), "p": price})
+                    label = idx.strftime("%b %d, %H:%M") if intraday else idx.strftime("%Y-%m-%d")
+                    pts.append({"d": label, "p": price})
             except (TypeError, ValueError):
                 continue
         return pts
