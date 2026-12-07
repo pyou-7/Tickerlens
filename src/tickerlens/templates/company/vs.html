@@ -389,6 +389,26 @@
         {{ vs_row("Share price", vs.a.last_price, vs.b.last_price, money=false, highlight_winner=false) }}
         {{ vs_row("Market cap", vs.a.market_cap, vs.b.market_cap) }}
         <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">P/E (TTM)</td>
+          <td class="py-4 px-4 text-right font-mono text-[15px] tabular-nums text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f×"|format(vs.a.pe_ttm) if vs.a.pe_ttm is not none else "—" }}</td>
+          <td class="py-4 pl-4 text-right font-mono text-[15px] tabular-nums text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f×"|format(vs.b.pe_ttm) if vs.b.pe_ttm is not none else "—" }}</td>
+        </tr>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">P/S (TTM)</td>
+          <td class="py-4 px-4 text-right font-mono text-[15px] tabular-nums text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f×"|format(vs.a.ps_ttm) if vs.a.ps_ttm is not none else "—" }}</td>
+          <td class="py-4 pl-4 text-right font-mono text-[15px] tabular-nums text-[#181817] dark:text-[#F4F3EE]">{{ "%.1f×"|format(vs.b.ps_ttm) if vs.b.ps_ttm is not none else "—" }}</td>
+        </tr>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">Net margin (TTM)</td>
+          <td class="py-4 px-4 text-right font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (vs.a.net_margin_pct is not none and (vs.b.net_margin_pct is none or vs.a.net_margin_pct >= vs.b.net_margin_pct)) else 'text-stone-500 dark:text-stone-400' }}">{{ "%.1f%%"|format(vs.a.net_margin_pct) if vs.a.net_margin_pct is not none else "—" }}</td>
+          <td class="py-4 pl-4 text-right font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (vs.b.net_margin_pct is not none and (vs.a.net_margin_pct is none or vs.b.net_margin_pct > vs.a.net_margin_pct)) else 'text-stone-500 dark:text-stone-400' }}">{{ "%.1f%%"|format(vs.b.net_margin_pct) if vs.b.net_margin_pct is not none else "—" }}</td>
+        </tr>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
+          <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">FCF margin (TTM)</td>
+          <td class="py-4 px-4 text-right font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (vs.a.fcf_margin_pct is not none and (vs.b.fcf_margin_pct is none or vs.a.fcf_margin_pct >= vs.b.fcf_margin_pct)) else 'text-stone-500 dark:text-stone-400' }}">{{ "%.1f%%"|format(vs.a.fcf_margin_pct) if vs.a.fcf_margin_pct is not none else "—" }}</td>
+          <td class="py-4 pl-4 text-right font-mono text-[15px] tabular-nums {{ 'font-semibold text-[#181817] dark:text-[#F4F3EE]' if (vs.b.fcf_margin_pct is not none and (vs.a.fcf_margin_pct is none or vs.b.fcf_margin_pct > vs.a.fcf_margin_pct)) else 'text-stone-500 dark:text-stone-400' }}">{{ "%.1f%%"|format(vs.b.fcf_margin_pct) if vs.b.fcf_margin_pct is not none else "—" }}</td>
+        </tr>
+        <tr class="hover:bg-stone-100/50 dark:hover:bg-white/[0.025] transition-colors">
           <td class="py-4 pr-4 text-[13px] text-stone-600 dark:text-stone-400">Valuation signal</td>
           <td class="py-4 px-4 text-right">{{ signal_badge(vs.a.signal) }}</td>
           <td class="py-4 pl-4 text-right">{{ signal_badge(vs.b.signal) }}</td>

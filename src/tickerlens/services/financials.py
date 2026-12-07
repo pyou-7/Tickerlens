@@ -988,6 +988,11 @@ class VsCompany(BaseModel):
     profitability_score: int | None = None
     solvency_score: int | None = None
     valuation_score: int | None = None
+    # Institutional TTM multiples & margins for comp sheet.
+    pe_ttm: float | None = None
+    ps_ttm: float | None = None
+    net_margin_pct: float | None = None
+    fcf_margin_pct: float | None = None
 
 
 class CompanyVs(BaseModel):
@@ -1023,6 +1028,11 @@ class CompanyOverview(BaseModel):
     profitability_score: int | None = None
     solvency_score: int | None = None
     valuation_score: int | None = None
+    # Institutional TTM multiples & margins for comp sheet.
+    pe_ttm: float | None = None
+    ps_ttm: float | None = None
+    net_margin_pct: float | None = None
+    fcf_margin_pct: float | None = None
 
 
 class PeriodData(BaseModel):
@@ -1132,6 +1142,11 @@ class DetailContext(BaseModel):
     profitability_score: int | None = None
     solvency_score: int | None = None
     valuation_score: int | None = None
+    # Institutional TTM multiples & margins for comp sheet.
+    pe_ttm: float | None = None
+    ps_ttm: float | None = None
+    net_margin_pct: float | None = None
+    fcf_margin_pct: float | None = None
 
 
 class MetricDelta(BaseModel):
@@ -1170,7 +1185,12 @@ class CompareContext(BaseModel):
     growth_score: int | None = None
     profitability_score: int | None = None
     solvency_score: int | None = None
-    valuation_score: int | None = None  # batch 56: amber honesty note, same as overview/detail
+    valuation_score: int | None = None
+    # Institutional TTM multiples & margins for comp sheet.
+    pe_ttm: float | None = None
+    ps_ttm: float | None = None
+    net_margin_pct: float | None = None
+    fcf_margin_pct: float | None = None  # batch 56: amber honesty note, same as overview/detail
     sector: str | None
     last_price: float | None
     market_cap: float | None
@@ -2993,6 +3013,31 @@ class FinancialsService:
             ai = self.get_ai_analysis(ticker, session=db)
         except Exception:
             ai = None
+        try:
+            ov = self.get_overview(ticker, session=db)
+            ttm = ov.ttm_kpi
+            pe_ttm = (
+                round(detail.last_price / ttm.eps_diluted, 1)
+                if (detail.last_price and ttm.eps_diluted and ttm.eps_diluted > 0)
+                else None
+            )
+            ps_ttm = (
+                round(detail.market_cap / ttm.revenue, 1)
+                if (detail.market_cap and ttm.revenue and ttm.revenue > 0)
+                else None
+            )
+            net_margin_pct = (
+                round((ttm.net_income / ttm.revenue) * 100.0, 1)
+                if (ttm.net_income is not None and ttm.revenue and ttm.revenue > 0)
+                else None
+            )
+            fcf_margin_pct = (
+                round((ttm.free_cash_flow / ttm.revenue) * 100.0, 1)
+                if (ttm.free_cash_flow is not None and ttm.revenue and ttm.revenue > 0)
+                else None
+            )
+        except Exception:
+            pe_ttm = ps_ttm = net_margin_pct = fcf_margin_pct = None
         return VsCompany(
             ticker=detail.ticker or ticker.upper(),
             name=detail.name,
@@ -3010,6 +3055,10 @@ class FinancialsService:
             profitability_score=ai.profitability_score if ai else None,
             solvency_score=ai.solvency_score if ai else None,
             valuation_score=ai.valuation_score if ai else None,
+            pe_ttm=pe_ttm,
+            ps_ttm=ps_ttm,
+            net_margin_pct=net_margin_pct,
+            fcf_margin_pct=fcf_margin_pct,
         )
 
     def get_company_vs(

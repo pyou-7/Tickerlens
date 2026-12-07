@@ -16,6 +16,17 @@
        lens: '{{ lens }}',
        query: '',
        highConfOnly: false,
+       comparePick: '',
+       pickCompare(t) {
+         if (window.triggerHaptic) window.triggerHaptic('light');
+         if (!this.comparePick) {
+           this.comparePick = t;
+         } else if (this.comparePick === t) {
+           this.comparePick = '';
+         } else {
+           window.location.href = '/company/' + encodeURIComponent(this.comparePick) + '/vs/' + encodeURIComponent(t);
+         }
+       },
        pinnedLens: localStorage.getItem('tickerlens_home_lens') || 'undervalued',
        pinLens(l) {
          this.pinnedLens = l;
@@ -138,6 +149,14 @@
   <!-- Ranked Table -->
   <div class="animate-rise animate-rise-delay-2">
     {% include "partials/rankings_table.html" %}
+  </div>
+
+  <!-- Floating Compare Tray (invisible until a user clicks ⇄ on a stock) -->
+  <div x-show="comparePick" x-cloak
+       class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-3 rounded-full bg-[#181817] dark:bg-[#F4F3EE] text-[#FAF9F6] dark:text-[#161615] px-4 py-2 text-xs shadow-lg border border-white/10 dark:border-stone-300/60">
+    <span class="font-mono font-semibold" x-text="comparePick"></span>
+    <span class="opacity-70">vs — click ⇄ on any second stock to compare</span>
+    <button type="button" @click="comparePick = ''" class="opacity-60 hover:opacity-100 text-[11px] pl-1 cursor-pointer" aria-label="Cancel compare">✕</button>
   </div>
 </div>
 {% endblock %}

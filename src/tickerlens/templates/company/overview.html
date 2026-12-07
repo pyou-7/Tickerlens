@@ -301,6 +301,8 @@
        cache: {},
        hoverIdx: null,
        liveTimer: null,
+       yrLow: null,
+       yrHigh: null,
        modelTarget: {{ valuation.target_price if (valuation and valuation.target_price is not none) else 'null' }},
        buyTarget: {{ target_price if (target_price is defined and target_price is not none) else 'null' }},
        W: 720, H: 185, PAD_X: 6, PAD_Y: 16,
@@ -319,6 +321,11 @@
              const data = await res.json();
              this.cache[r] = data.points || [];
              this.points = this.cache[r];
+             if (r === '1y' && this.points.length >= 2) {
+               const ps = this.points.map(pt => pt.p);
+               this.yrLow = Math.min(...ps);
+               this.yrHigh = Math.max(...ps);
+             }
            }
          } catch (e) {}
          this.loading = false;
@@ -474,6 +481,21 @@
       </template>
     </svg>
   </div>
+
+  <!-- Quiet 52-Week Range & Drawdown Bar (computed from 1Y history, zero extra requests) -->
+  <template x-if="yrLow !== null && yrHigh !== null && yrHigh > yrLow && activePoint">
+    <div class="mt-4 pt-3.5 border-t border-stone-200/60 dark:border-white/[0.06] flex items-center gap-3 text-[11px] font-mono tabular-nums">
+      <span class="text-stone-400 dark:text-stone-500 shrink-0">52W <span class="text-[#181817] dark:text-[#F4F3EE]" x-text="'$' + yrLow.toFixed(2)"></span></span>
+      <div class="relative flex-1 h-[2px] bg-stone-200/80 dark:bg-white/[0.1]">
+        <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#181817] dark:bg-[#F4F3EE]"
+             :style="`left: ${Math.max(2, Math.min(98, ((activePoint.p - yrLow) / (yrHigh - yrLow)) * 100))}%`"></div>
+      </div>
+      <span class="text-stone-400 dark:text-stone-500 shrink-0">
+        <span class="text-[#181817] dark:text-[#F4F3EE]" x-text="'$' + yrHigh.toFixed(2)"></span>
+        <span class="ml-1 text-[10px]" x-text="'(' + (((activePoint.p - yrHigh) / yrHigh) * 100).toFixed(1) + '%)'"></span>
+      </span>
+    </div>
+  </template>
 </div>
 {% endif %}
 
