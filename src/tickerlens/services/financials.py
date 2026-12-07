@@ -1107,6 +1107,8 @@ class DetailContext(BaseModel):
     chart_labels: list[str]
     chart_revenue: list[float | None]
     chart_eps: list[float | None]
+    chart_fcf: list[float | None] = []
+    chart_net_margin: list[float | None] = []
     # Chart range window (PRD §4.2, range-mode slice 1): From/To quarter labels
     # bounding the trend chart. Chronological option list; None-safe defaults
     # cover the full history.
@@ -3546,6 +3548,13 @@ class FinancialsService:
             chrono_labels = [f"{r.fiscal_period} FY{r.fiscal_year}" for r in all_rows]
             chart_revenue = [r.revenue for r in window_rows]
             chart_eps = [r.eps_diluted for r in window_rows]
+            chart_fcf = [r.free_cash_flow for r in window_rows]
+            chart_net_margin = [
+                round((r.net_income / r.revenue) * 100.0, 1)
+                if (r.net_income is not None and r.revenue and r.revenue > 0)
+                else None
+                for r in window_rows
+            ]
 
             # Range tables (PRD §4.2, slice 2): when the selectors narrow the
             # window to 2+ quarters, the tabbed tables switch from the
@@ -3614,6 +3623,8 @@ class FinancialsService:
                 chart_labels=chart_labels,
                 chart_revenue=chart_revenue,
                 chart_eps=chart_eps,
+                chart_fcf=chart_fcf,
+                chart_net_margin=chart_net_margin,
                 chart_range_options=chrono_labels,
                 selected_chart_from=chart_labels[0],
                 selected_chart_to=chart_labels[-1],

@@ -78,6 +78,17 @@
       {% if overview.market_cap %}
         <span class="text-xs text-stone-500 dark:text-stone-400 tabular-nums">Market cap <span class="font-medium text-[#181817] dark:text-[#F4F3EE]">{{ fmt_large(overview.market_cap) }}</span></span>
       {% endif %}
+      {% if next_earnings is defined and next_earnings %}
+        <a href="/calendar"
+           class="inline-flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition">
+          <span class="w-1.5 h-1.5 rounded-full {{ 'bg-rose-500' if next_earnings.days_until == 0 else 'bg-amber-400' }}"></span>
+          <span class="font-mono tabular-nums">
+            Earnings {{ next_earnings.earnings_date }}
+            ({{ 'Today!' if next_earnings.days_until == 0 else 'In ' ~ next_earnings.days_until ~ 'd' }})
+            {% if next_earnings.eps_estimate_avg is not none %}· Est ${{ "%.2f"|format(next_earnings.eps_estimate_avg) }}{% endif %}
+          </span>
+        </a>
+      {% endif %}
     </div>
 
     {% if overview.description %}
@@ -894,4 +905,16 @@
   </div>
 </div>
 
+{% if overview.ticker %}
+<script>
+  try {
+    const key = 'tickerlens_recent';
+    const cur = {{ overview.ticker | tojson }};
+    let arr = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(arr)) arr = [];
+    arr = [cur, ...arr.filter(x => x !== cur)].slice(0, 6);
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch (e) {}
+</script>
+{% endif %}
 {% endblock %}

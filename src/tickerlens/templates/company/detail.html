@@ -288,7 +288,10 @@
     var labels  = data.labels;
     var revenue = data.revenue;
     var eps     = data.eps;
+    var fcf     = data.fcf || [];
+    var margin  = data.margin || [];
     var revenueB = revenue.map(function(v) { return v === null ? null : v / 1e9; });
+    var fcfB     = fcf.map(function(v) { return v === null ? null : v / 1e9; });
 
     var isDark = document.documentElement.classList.contains('dark');
     var gridCol = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(24, 24, 23, 0.07)';
@@ -302,7 +305,7 @@
     var traceRevenue = {
       x: labels, y: revenueB, name: 'Revenue ($B)',
       type: 'scatter', mode: 'lines+markers',
-      fill: window.currentChartMode !== 'eps' ? 'tozeroy' : 'none',
+      fill: 'tozeroy',
       fillcolor: revFill,
       line: { color: revCol, width: 2.25, shape: 'spline', smoothing: 0.8 },
       marker: { size: 5.5, color: revCol, line: { color: isDark ? '#1E1E1C' : '#ffffff', width: 1.5 } },
@@ -318,12 +321,35 @@
       yaxis: window.currentChartMode === 'both' ? 'y2' : 'y',
       hovertemplate: 'EPS  <b>$%{y:.2f}</b><extra></extra>',
     };
+    var traceFCF = {
+      x: labels, y: fcfB, name: 'Free Cash Flow ($B)',
+      type: 'scatter', mode: 'lines+markers',
+      fill: 'tozeroy', fillcolor: isDark ? 'rgba(52,211,153,0.08)' : 'rgba(5,150,105,0.07)',
+      line: { color: epsCol, width: 2.25, shape: 'spline', smoothing: 0.8 },
+      marker: { size: 5.5, color: epsCol, line: { color: isDark ? '#1E1E1C' : '#ffffff', width: 1.5 } },
+      connectgaps: false, yaxis: 'y',
+      hovertemplate: 'FCF  <b>$%{y:.2f}B</b><extra></extra>',
+    };
+    var traceMargin = {
+      x: labels, y: margin, name: 'Net Margin (%)',
+      type: 'scatter', mode: 'lines+markers',
+      fill: 'tozeroy', fillcolor: revFill,
+      line: { color: revCol, width: 2.25, shape: 'spline', smoothing: 0.8 },
+      marker: { size: 5.5, color: revCol, line: { color: isDark ? '#1E1E1C' : '#ffffff', width: 1.5 } },
+      connectgaps: false, yaxis: 'y',
+      hovertemplate: 'Net Margin  <b>%{y:.1f}%</b><extra></extra>',
+    };
 
     var traces = [];
+    var yTitle = 'Revenue ($B)', yPrefix = '$', ySuffix = 'B';
     if (window.currentChartMode === 'rev') {
       traces = [traceRevenue];
     } else if (window.currentChartMode === 'eps') {
-      traces = [traceEPS];
+      traces = [traceEPS]; yTitle = 'EPS ($)'; ySuffix = '';
+    } else if (window.currentChartMode === 'fcf') {
+      traces = [traceFCF]; yTitle = 'Free Cash Flow ($B)';
+    } else if (window.currentChartMode === 'margin') {
+      traces = [traceMargin]; yTitle = 'Net Margin (%)'; yPrefix = ''; ySuffix = '%';
     } else {
       traces = [traceRevenue, traceEPS];
     }
@@ -342,12 +368,12 @@
       xaxis: { showgrid: false, zeroline: false, linecolor: gridCol, tickangle: -25, tickfont: { size: 10, family: '"JetBrains Mono", monospace' } },
       yaxis: {
         title: {
-          text: window.currentChartMode === 'eps' ? 'EPS ($)' : 'Revenue ($B)',
-          font: { color: window.currentChartMode === 'eps' ? epsCol : textCol, size: 10 }
+          text: yTitle,
+          font: { color: (window.currentChartMode === 'eps' || window.currentChartMode === 'fcf') ? epsCol : textCol, size: 10 }
         },
         gridcolor: gridCol, zeroline: false, showline: false,
-        tickprefix: '$',
-        ticksuffix: window.currentChartMode === 'eps' ? '' : 'B',
+        tickprefix: yPrefix,
+        ticksuffix: ySuffix,
         tickfont: { size: 10, family: '"JetBrains Mono", monospace' },
       },
     };

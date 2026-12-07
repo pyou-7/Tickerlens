@@ -31,6 +31,18 @@
       </div>
     </form>
 
+    <!-- Quiet Recently Viewed Strip (only visible once user has visited >=1 stock) -->
+    <div x-data="{ items: (() => { try { const a = JSON.parse(localStorage.getItem('tickerlens_recent') || '[]'); return Array.isArray(a) ? a.slice(0, 5) : []; } catch(e) { return []; } })() }"
+         x-show="items.length > 0" x-cloak
+         class="flex items-center justify-center gap-2 flex-wrap text-[11px] text-stone-400 dark:text-stone-500">
+      <span>Recent</span>
+      <template x-for="t in items" :key="t">
+        <a :href="'/company/' + encodeURIComponent(t)"
+           class="font-mono font-medium text-stone-600 dark:text-stone-300 hover:text-[#181817] dark:hover:text-[#F4F3EE] px-2 py-0.5 rounded-full bg-stone-100/80 dark:bg-white/[0.06] transition"
+           x-text="t"></a>
+      </template>
+    </div>
+
     <!-- Flowing Stock Icon Ribbon (pauses gently on hover) -->
     {% set stocks = popular_stocks if popular_stocks is defined and popular_stocks else [
       {"ticker": "NVDA", "change_pct": none},

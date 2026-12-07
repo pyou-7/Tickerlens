@@ -197,6 +197,12 @@
       <button type="button" @click="mode = 'eps'; setChartMode('eps')"
               :class="mode === 'eps' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'"
               class="px-2.5 py-1 rounded-lg transition font-medium cursor-pointer">EPS</button>
+      <button type="button" @click="mode = 'fcf'; setChartMode('fcf')"
+              :class="mode === 'fcf' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'"
+              class="px-2.5 py-1 rounded-lg transition font-medium cursor-pointer">FCF</button>
+      <button type="button" @click="mode = 'margin'; setChartMode('margin')"
+              :class="mode === 'margin' ? 'bg-white dark:bg-white/[0.08] text-[#181817] dark:text-[#F4F3EE] font-semibold shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-[#181817] dark:hover:text-gray-200'"
+              class="px-2.5 py-1 rounded-lg transition font-medium cursor-pointer">Margin %</button>
     </div>
   </div>
   <div id="trend-chart" style="height: 280px;"></div>
@@ -443,6 +449,8 @@
 {
   "labels":  {{ ctx.chart_labels  | tojson }},
   "revenue": {{ ctx.chart_revenue | tojson }},
-  "eps":     {{ ctx.chart_eps     | tojson }}
+  "eps":     {{ ctx.chart_eps     | tojson }},
+  "fcf":     {{ ctx.chart_fcf     | tojson }},
+  "margin":  {{ ctx.chart_net_margin | tojson }}
 }
 </script>
