@@ -131,6 +131,18 @@
       </a>
     </div>
 
+    {% if market_pulse is defined and market_pulse %}
+    <div class="flex items-center gap-3 flex-wrap text-[11px] font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+      <span>{{ market_pulse.total }} tracked</span>
+      <span>·</span>
+      <span class="text-emerald-700 dark:text-emerald-400">{{ market_pulse.undervalued }} undervalued</span>
+      <span>·</span>
+      <span class="text-rose-700 dark:text-rose-400">{{ market_pulse.overvalued }} overvalued</span>
+      <span>·</span>
+      <span>Median {{ "%+.1f"|format(market_pulse.median_upside) }}%</span>
+    </div>
+    {% endif %}
+
     {% for lens_key, rows in home_rankings.items() %}
     <div x-show="activeLens === '{{ lens_key }}'" x-cloak
          class="rounded-2xl bg-white dark:bg-[#1E1E1C] border border-stone-200/70 dark:border-white/[0.08] divide-y divide-stone-100 dark:divide-white/[0.06] overflow-hidden">

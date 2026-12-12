@@ -44,14 +44,29 @@ def resolve_renamed_ticker(ticker: str) -> str | None:
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
+    from statistics import median
+
     _svc.warm_tracked_quotes()
     home_rankings: dict[str, list] = {}
+    market_pulse: dict[str, object] | None = None
     for lens_key in ("undervalued", "overvalued", "quality", "growth", "margins"):
         try:
-            ranked, _sectors, _counts = _svc.get_rankings(lens=lens_key, limit=5)
+            ranked, _sectors, counts = _svc.get_rankings(lens=lens_key, limit=5)
             home_rankings[lens_key] = ranked
         except Exception:
             home_rankings[lens_key] = []
+    try:
+        all_ranked, _sectors, all_counts = _svc.get_rankings(lens="all")
+        upsides = [s.upside_pct for s in all_ranked if s.upside_pct is not None]
+        if upsides:
+            market_pulse = {
+                "total": len(all_ranked),
+                "undervalued": all_counts.get("undervalued", 0),
+                "overvalued": all_counts.get("overvalued", 0),
+                "median_upside": round(float(median(upsides)), 1),
+            }
+    except Exception:
+        market_pulse = None
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -60,6 +75,7 @@ def home(request: Request) -> HTMLResponse:
             "benchmarks": _svc.get_benchmarks(),
             "popular_stocks": _svc.get_popular_stocks(),
             "home_rankings": home_rankings,
+            "market_pulse": market_pulse,
             "upcoming_earnings": [
                 e for e in _svc.get_cached_upcoming_earnings() if e.earnings_date
             ][:4],
@@ -546,6 +562,7 @@ def refresh_watchlist(request: Request):
 def company_detail(
     request: Request,
     ticker: str,
+    background_tasks: BackgroundTasks,
     granularity: Literal["quarterly", "yearly"] = "quarterly",
     quarter: str | None = None,
     year: int | None = None,
@@ -553,16 +570,13 @@ def company_detail(
     chart_to: str | None = None,
 ) -> HTMLResponse:
     ticker = ticker.upper()
-    # Refresh quote so prices never lag (never raises; no-op when cache fresh).
-    _svc.refresh_company_quote(ticker)
-    # Refresh XBRL financials when a newer 10-Q/10-K was filed since our last
-    # pull (never raises; no-op when the filings check TTL hasn't expired).
-    _svc.refresh_financials_if_stale(ticker)
     try:
         ctx = _svc.get_detail(
             ticker, granularity=granularity, selected_quarter=quarter, selected_year=year,
             chart_from=chart_from, chart_to=chart_to,
         )
+        background_tasks.add_task(_svc.refresh_company_quote, ticker)
+        background_tasks.add_task(_svc.refresh_financials_if_stale, ticker)
     except CompanyNotFoundError:
         try:
             _svc.fetch_and_persist(ticker, periods=8)
@@ -621,7 +635,9 @@ def company_compare(
 
 
 @router.get("/company/{ticker}/vs/{other}", response_class=HTMLResponse)
-def company_vs(request: Request, ticker: str, other: str) -> HTMLResponse:
+def company_vs(
+    request: Request, ticker: str, other: str, background_tasks: BackgroundTasks
+) -> HTMLResponse:
     """Side-by-side latest-quarter comparison of two companies (PRD §4.2).
 
     Either side is fetched on first visit when not stored yet; 404 when a
@@ -630,7 +646,7 @@ def company_vs(request: Request, ticker: str, other: str) -> HTMLResponse:
     ticker, other = ticker.upper(), other.upper()
     for t in (ticker, other):
         try:
-            _svc.get_detail(t)
+            _svc.get_detail(t, backfill_disclosures=False)
         except CompanyNotFoundError:
             try:
                 _svc.fetch_and_persist(t, periods=8)
@@ -641,15 +657,10 @@ def company_vs(request: Request, ticker: str, other: str) -> HTMLResponse:
                 raise HTTPException(
                     status_code=404, detail=f"Could not fetch data for {t}: {exc}"
                 ) from exc
-    _svc.refresh_company_quote(ticker)
-    _svc.refresh_company_quote(other)
-    # Refresh XBRL financials when a newer 10-Q/10-K was filed since our last
-    # pull (never raises; no-op when the filings check TTL hasn't expired).
-    # The vs page otherwise serves cached quarters forever — stale rows (e.g.
-    # pre-batch-8 finance-SIC FCF) would linger here after overview/detail/
-    # tearsheet had already self-healed via the same call.
-    _svc.refresh_financials_if_stale(ticker)
-    _svc.refresh_financials_if_stale(other)
+    background_tasks.add_task(_svc.refresh_company_quote, ticker)
+    background_tasks.add_task(_svc.refresh_company_quote, other)
+    background_tasks.add_task(_svc.refresh_financials_if_stale, ticker)
+    background_tasks.add_task(_svc.refresh_financials_if_stale, other)
     try:
         vs = _svc.get_company_vs(ticker, other)
     except CompanyNotFoundError as exc:

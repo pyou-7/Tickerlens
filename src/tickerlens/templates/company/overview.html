@@ -106,6 +106,27 @@
     {% set ticker = overview.ticker %}
     {% include "partials/watch_button.html" %}
 
+    <button type="button"
+            x-data="{ copied: false }"
+            @click="
+              const lines = [
+                '{{ overview.name | replace("'", "\\'") }} ({{ overview.ticker }})',
+                'Price: {{ fmt_price(overview.last_price) }} | Market Cap: {{ fmt_large(overview.market_cap) }}',
+                {% if valuation %}'Signal: {{ valuation.signal }} ({{ valuation.confidence }} conf) | Model Target: {{ fmt_price(valuation.target_price) }} ({{ "%+.1f%%"|format(valuation.upside_pct) if valuation.upside_pct is not none else "—" }})',{% endif %}
+                {% if ai_analysis %}'Fundamental Health: {{ ai_analysis.composite_score }}/100 (Growth {{ ai_analysis.growth_score }}, Margins {{ ai_analysis.profitability_score }}, Solvency {{ ai_analysis.solvency_score }}, Value {{ ai_analysis.valuation_score }})',{% endif %}
+                'Source: Tickerlens (' + window.location.href + ')'
+              ];
+              navigator.clipboard && navigator.clipboard.writeText(lines.join('\n')).then(() => {
+                copied = true;
+                if (window.triggerHaptic) window.triggerHaptic('light');
+                setTimeout(() => copied = false, 1800);
+              });
+            "
+            title="Copy Markdown investment brief"
+            class="rounded-full border border-stone-200/90 dark:border-white/[0.12] bg-white dark:bg-[#1E1E1C] px-3 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-stone-400 hover:text-[#181817] dark:hover:text-[#F4F3EE] transition cursor-pointer">
+      <span x-text="copied ? 'Copied ✓' : 'Copy brief'">Copy brief</span>
+    </button>
+
     <form @submit.prevent="if ($event.target.peer.value.trim()) location = '/company/{{ overview.ticker }}/vs/' + $event.target.peer.value.trim().toUpperCase()"
           class="flex items-center gap-1" x-data>
       <input type="text" name="peer" maxlength="10" placeholder="Compare vs…" aria-label="Compare with ticker"
