@@ -976,3 +976,120 @@ def test_non_reit_ignores_ffo_inputs():
     v = _base(is_reit=False, ttm_ffo=4_000_000_000.0, ffo_growth_pct=4.0)
     assert v.method == "peg"
     assert v.signal == "Strong Buy"
+
+
+# ── Quant v3: Stage 0 top-line divergence guard ───────────────────────────
+
+def test_stage0_divergence_caps_fair_pe_at_15x_when_revenue_flat():
+    # EPS +25% on 0% revenue growth is margin-driven: cap fair P/E at 15×.
+    # Yield pinned low so the rate guardrail is not the binding constraint.
+    v = _base(
+        ttm_eps_diluted=20.0,
+        eps_growth_pct=25.0,
+        revenue_growth_pct=0.0,
+        market_cap=1_000_000_000.0,
+        ten_year_yield_pct=2.0,
+        current_price=100.0,
+    )
+    assert v.method == "peg"
+    assert v.fair_multiple == pytest.approx(15.0)
+    assert v.target_price == pytest.approx(300.0)
+    assert v.confidence == "Medium"
+    assert any("Top-line divergence guard" in r for r in v.reasoning)
+    assert any("capped at 15.0× P/E" in r for r in v.reasoning)
+
+
+def test_stage0_divergence_15x_cap_includes_2pct_revenue_growth():
+    # The 15× band is revenue_growth_pct <= 2.0, not strictly below.
+    v = _base(
+        eps_growth_pct=25.0,
+        revenue_growth_pct=2.0,
+        market_cap=1_000_000_000.0,
+        ten_year_yield_pct=2.0,
+    )
+    assert v.fair_multiple == pytest.approx(15.0)
+    assert any("capped at 15.0× P/E" in r for r in v.reasoning)
+
+
+def test_stage0_divergence_caps_fair_pe_at_22x_when_revenue_slow():
+    # 2% < revenue growth < 6%: still margin-driven, but the looser 22× cap.
+    v = _base(
+        eps_growth_pct=25.0,
+        revenue_growth_pct=4.0,
+        market_cap=1_000_000_000.0,
+        ten_year_yield_pct=2.0,
+    )
+    assert v.method == "peg"
+    assert v.fair_multiple == pytest.approx(22.0)
+    assert v.target_price == pytest.approx(110.0)  # 5.0 EPS * 22×
+    assert v.confidence == "Medium"
+    assert any("Top-line divergence guard" in r for r in v.reasoning)
+    assert any("capped at 22.0× P/E" in r for r in v.reasoning)
+
+
+def test_stage0_divergence_needs_balance_sheet_context():
+    # Pure PEG unit tests omit market_cap / book value; the guard stays off
+    # so the unclamped PEG multiple still applies.
+    v = _base(eps_growth_pct=25.0, revenue_growth_pct=0.0, ten_year_yield_pct=2.0)
+    assert v.fair_multiple == pytest.approx(37.5)
+    assert not any("Top-line divergence guard" in r for r in v.reasoning)
+
+
+def test_stage0_divergence_skips_when_revenue_keeps_pace():
+    # Revenue growth of 6% is outside the <6% divergence window.
+    v = _base(
+        eps_growth_pct=25.0,
+        revenue_growth_pct=6.0,
+        market_cap=1_000_000_000.0,
+        ten_year_yield_pct=2.0,
+    )
+    assert v.fair_multiple == pytest.approx(37.5)
+    assert not any("Top-line divergence guard" in r for r in v.reasoning)
+
+
+# ── Quant v3: hyper-growth one-off quarter normalization ─────────────────
+
+def test_hyper_growth_one_off_quarter_normalizes_margin():
+    # One quarter owns TTM net income (100 vs median 10). Hyper-growth
+    # sales pricing uses 4× median / revenue = 4% instead of GAAP 13%.
+    # 1B revenue × (15× fair P/E × 4% margin) / 10M shares = $60.
+    v = _base(
+        ttm_eps_diluted=5.0,
+        eps_growth_pct=80.0,
+        current_price=50.0,
+        ttm_net_income=130_000_000.0,
+        ten_year_yield_pct=2.0,
+        ni_quarters=[
+            ("2026Q2", 10_000_000.0),
+            ("2026Q1", 10_000_000.0),
+            ("2025Q4", 100_000_000.0),
+            ("2025Q3", 10_000_000.0),
+        ],
+    )
+    assert v.method == "sales"
+    assert v.fair_multiple == pytest.approx(0.6)
+    assert v.target_price == pytest.approx(60.0)
+    assert any("Normalized TTM margin 4.0%" in r for r in v.reasoning)
+    assert any("skewed by one-off quarter" in r for r in v.reasoning)
+
+
+def test_hyper_growth_even_quarters_keep_gaap_margin():
+    # Equal quarterly net income is a run-rate, not a one-off: keep GAAP 20%.
+    v = _base(
+        ttm_eps_diluted=5.0,
+        eps_growth_pct=80.0,
+        current_price=50.0,
+        ttm_net_income=200_000_000.0,
+        ten_year_yield_pct=2.0,
+        ni_quarters=[
+            ("2026Q2", 50_000_000.0),
+            ("2026Q1", 50_000_000.0),
+            ("2025Q4", 50_000_000.0),
+            ("2025Q3", 50_000_000.0),
+        ],
+    )
+    assert v.method == "sales"
+    assert v.fair_multiple == pytest.approx(3.0)  # 20% margin × 15× P/E
+    assert v.target_price == pytest.approx(300.0)
+    assert not any("Normalized TTM margin" in r for r in v.reasoning)
+    assert any("TTM net margin 20.0%" in r for r in v.reasoning)
