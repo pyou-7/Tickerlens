@@ -1290,24 +1290,29 @@ def test_yearly_yoy_computed_when_both_years_complete(session: Session) -> None:
 # ── valuation history & signal change (PRD §4.11) ─────────────────────────────
 
 def _seed_growing_company(session: Session, cik: str = "0000320193") -> None:
-    """8 quarters: TTM diluted EPS 20.0 vs prior TTM 16.0 → +25% growth."""
+    """8 quarters: TTM diluted EPS 20.0 vs prior TTM 16.0 → +25% growth.
+
+    Revenue grows in lockstep (TTM 500 vs 400 → +25%) so the Quant v3
+    Stage 0 margin-driven EPS divergence guard does not bind. These
+    snapshot tests assert the PEG + rate-guardrail target, not the 15× cap.
+    """
     c = _company(cik=cik)
     c.last_price = 100.0
     c.market_cap = 1_000_000_000.0
     session.add(c)
     ends = [
-        (dt.date(2026, 6, 30), 2026, "Q2", 5.0),
-        (dt.date(2026, 3, 31), 2026, "Q1", 5.0),
-        (dt.date(2025, 12, 31), 2025, "Q4", 5.0),
-        (dt.date(2025, 9, 30), 2025, "Q3", 5.0),
-        (dt.date(2025, 6, 30), 2025, "Q2", 4.0),
-        (dt.date(2025, 3, 31), 2025, "Q1", 4.0),
-        (dt.date(2024, 12, 31), 2024, "Q4", 4.0),
-        (dt.date(2024, 9, 30), 2024, "Q3", 4.0),
+        (dt.date(2026, 6, 30), 2026, "Q2", 5.0, 125.0),
+        (dt.date(2026, 3, 31), 2026, "Q1", 5.0, 125.0),
+        (dt.date(2025, 12, 31), 2025, "Q4", 5.0, 125.0),
+        (dt.date(2025, 9, 30), 2025, "Q3", 5.0, 125.0),
+        (dt.date(2025, 6, 30), 2025, "Q2", 4.0, 100.0),
+        (dt.date(2025, 3, 31), 2025, "Q1", 4.0, 100.0),
+        (dt.date(2024, 12, 31), 2024, "Q4", 4.0, 100.0),
+        (dt.date(2024, 9, 30), 2024, "Q3", 4.0, 100.0),
     ]
-    for period_end, fy, fp, eps in ends:
+    for period_end, fy, fp, eps, revenue in ends:
         session.add(_row(cik=cik, period_end=period_end, fiscal_year=fy,
-                         fiscal_period=fp, eps_diluted=eps, revenue=100.0))
+                         fiscal_period=fp, eps_diluted=eps, revenue=revenue))
     session.commit()
 
 
