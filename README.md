@@ -1,6 +1,6 @@
 # Tickerlens
 
-Personal research tool for US public companies. It pulls filings from SEC EDGAR, stores quarterly financials in SQLite, and serves a FastAPI site for overview, time slicing, compare, watchlist, search, an earnings calendar, per-company news, a rules-based Invest / Swing / Watch / Avoid briefing, a valuation signal, and a 5-year DCF sensitivity panel.
+Personal research tool for US public companies. It pulls filings from SEC EDGAR, stores quarterly financials in SQLite, and serves a FastAPI site for overview, time slicing, compare, rankings, portfolio, watchlist, search, an earnings calendar, per-company news, a rules-based Invest / Swing / Watch / Avoid briefing, a valuation signal, and a 5-year DCF sensitivity panel.
 
 The public site runs on Railway behind a shared passcode. Locally, with `TICKERLENS_PASSCODE` unset, the site is open. There are no per-user accounts, payments, or marketing pages.
 
@@ -119,17 +119,25 @@ Operations (what a deploy does, the smoke check, rollback, and CI): [`docs/RUNBO
 
 ## Routes
 
-HTML pages unless noted. `GET /api/search` and `GET /healthz` return JSON.
+HTML pages unless noted. `GET /api/search`, `GET /company/{ticker}/price-history`, and `GET`/`HEAD` `/healthz` return JSON. CSV and ZIP downloads stream files. Redirects are noted in the table. Checked against `routes/company.py`, `main.py`, and `auth.py` on 2026-12-19.
+
+When `TICKERLENS_PASSCODE` is set, every path below requires the passcode except `/login`, `/logout`, `/healthz`, `/favicon.ico`, and `/static/*`.
 
 | Method | Path | What it is |
 |---|---|---|
-| GET | `/` | Home: search, watchlist, popular names, a few upcoming earnings |
-| GET, POST | `/login` | Passcode form. POST sets the cookie |
-| GET | `/logout` | Clears the cookie |
-| GET | `/healthz` | `{"status":"ok"}`. Railway liveness. Ungated |
-| GET | `/calendar` | Earnings calendar. Query `filter=all` or `filter=watchlist` |
+| GET | `/` | Home: search, watchlist, popular names, ranking snapshots, a few upcoming earnings |
+| GET, POST | `/login` | Passcode form. POST sets the cookie. Ungated. GET redirects home when the gate is off |
+| GET | `/logout` | Clears the cookie and redirects to `/login`. Ungated |
+| GET, HEAD | `/healthz` | `{"status":"ok"}`. Railway liveness. Ungated |
+| GET, HEAD | `/favicon.ico` | PWA icon. Ungated |
+| GET | `/rankings` | Cross-market rankings. Query `lens`, `sector`, `q`, `show_all`. HTMX returns the table fragment |
+| POST | `/rankings/refresh` | Refresh universe prices. Query `lens`, `sector`. HTMX returns the table fragment; otherwise 303 to `/rankings` |
+| GET | `/compare` | 302 to `/company/AAPL/vs/MSFT` |
+| GET | `/portfolio` | Watchlist holdings with sector, signal, and nearby earnings. Empty watchlist shows a five-name sample |
+| GET | `/calendar` | Earnings calendar. Query `filter=all` or `filter=watchlist`. HTMX returns the events fragment |
 | GET | `/api/search` | Autocomplete JSON. Query `q` |
 | GET | `/company/{ticker}` | Overview |
+| GET | `/company/{ticker}/price-history` | JSON price series. Query `range` (`now`, `1d`, `1m`, `6m`, `ytd`, `1y`, `5y`; default `1y`) |
 | POST | `/company/{ticker}/refresh` | Re-fetch filings and enrichment |
 | GET | `/company/{ticker}/detail` | Time slicer |
 | GET | `/company/{ticker}/detail/data` | HTMX fragment for the slicer |
@@ -146,11 +154,12 @@ HTML pages unless noted. `GET /api/search` and `GET /healthz` return JSON.
 | POST | `/company/{ticker}/watch/remove` | Unpin |
 | POST | `/company/{ticker}/watch/note` | Save or clear a note |
 | POST | `/company/{ticker}/watch/tags` | Save or clear tags |
+| POST | `/company/{ticker}/watch/target` | Save or clear a buy-zone target |
 | POST | `/watchlist/refresh` | Refresh quotes for every pin |
 
 `GET` and `HEAD` requests to a known retired symbol redirect permanently (`MMC` → `MRSH` is the curated map in `routes/company.py`). Unknown company URLs render `404.html`, with up to five search suggestions when the lookup works. Static files are under `/static`.
 
-On a narrow viewport, `templates/base.html` shows a bottom tab bar: Home, Search (focuses the search box), Calendar.
+On a narrow viewport, `templates/base.html` shows a bottom tab bar: Home, Rankings, Compare, Portfolio, Calendar.
 
 ## Layout
 
@@ -164,7 +173,7 @@ src/tickerlens/
   models/              Company, QuarterlyFinancial, WatchlistEntry, ValuationHistory
   services/            financials, valuation, ai_analysis, dcf, search, news,
                        peers, ir_download
-  routes/company.py    HTML routes and /api/search
+  routes/company.py    HTML routes, /api/search, and price-history JSON
   templates/           Jinja2 pages and partials/
   static/              manifest.json, sw.js, search.js, icons
 

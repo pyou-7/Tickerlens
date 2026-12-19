@@ -43,7 +43,7 @@ Routers: `routes/company.py` and `auth.py`. `/static` is `StaticFiles`.
 
 ```text
 Browser
-  │  HTML, or JSON for /api/search and /healthz
+  │  HTML, or JSON for /api/search, /company/{ticker}/price-history, and /healthz
   ▼
 auth.PasscodeGateMiddleware     no-op when TICKERLENS_PASSCODE is unset
   ▼
@@ -55,7 +55,7 @@ services/     financials, valuation, ai_analysis, dcf, search, peers, ir_downloa
   └─► models/ SQLite via SQLAlchemy
 ```
 
-`routes/company.py` is the only page module. It constructs one `FinancialsService` at import. Routes return HTML templates or, for downloads, a `StreamingResponse`. `GET /company/{ticker}/news` returns the `partials/news.html` fragment; the overview page loads it with HTMX after first paint. `GET /api/search` returns a dict. `GET /healthz` returns `{"status":"ok"}`. `_stored_company_name` in that route module opens a SQLAlchemy session to read the company name for the news query.
+`routes/company.py` is the only page module. It constructs one `FinancialsService` at import. Routes return HTML templates or, for downloads, a `StreamingResponse`. `GET /company/{ticker}/news` returns the `partials/news.html` fragment; the overview page loads it with HTMX after first paint. `GET /api/search` returns a dict. `GET /company/{ticker}/price-history` returns JSON. `GET /healthz` returns `{"status":"ok"}`. `_stored_company_name` in that route module opens a SQLAlchemy session to read the company name for the news query.
 
 `services/financials.py` is the orchestration point: EDGAR fetch, XBRL extract, upsert, Wikipedia and Yahoo enrichment, filing-text enrichment, overview / detail / compare assembly, watchlist, and the inputs for CSV and ZIP downloads. Valuation, the briefing, DCF, peers, and search are separate modules the overview path calls.
 
@@ -68,10 +68,16 @@ services/     financials, valuation, ai_analysis, dcf, search, peers, ir_downloa
 | GET | `/` |
 | GET, POST | `/login` |
 | GET | `/logout` |
-| GET | `/healthz` |
+| GET, HEAD | `/healthz` |
+| GET, HEAD | `/favicon.ico` |
+| GET | `/rankings` |
+| POST | `/rankings/refresh` |
+| GET | `/compare` |
+| GET | `/portfolio` |
 | GET | `/calendar` |
 | GET | `/api/search` |
 | GET | `/company/{ticker}` |
+| GET | `/company/{ticker}/price-history` |
 | POST | `/company/{ticker}/refresh` |
 | GET | `/company/{ticker}/detail` |
 | GET | `/company/{ticker}/detail/data` |
@@ -88,6 +94,7 @@ services/     financials, valuation, ai_analysis, dcf, search, peers, ir_downloa
 | POST | `/company/{ticker}/watch/remove` |
 | POST | `/company/{ticker}/watch/note` |
 | POST | `/company/{ticker}/watch/tags` |
+| POST | `/company/{ticker}/watch/target` |
 | POST | `/watchlist/refresh` |
 
 ---
@@ -135,7 +142,7 @@ SIC codes map to a short sector label in `data/sic.py`. There is no NAICS client
 
 `templates/base.html` loads Tailwind, HTMX, and Alpine from CDNs, registers `static/sw.js`, and links `static/manifest.json` (`display: standalone`). Theme is `light` / `dark` / `system`, stored in `localStorage` under `tickerlens_theme`, applied before first paint.
 
-`static/js/search.js` talks to `GET /api/search`. The detail template loads Plotly from `cdn.plot.ly`. Company sub-navigation lives in `templates/partials/company_subnav.html`. The mobile tab bar is a `sm:hidden` nav in `base.html` (Home, Search, Calendar) with `safe-area-inset` padding.
+`static/js/search.js` talks to `GET /api/search`. The detail template loads Plotly from `cdn.plot.ly`. Company sub-navigation lives in `templates/partials/company_subnav.html`. The mobile tab bar is a `sm:hidden` nav in `base.html` (Home, Rankings, Compare, Portfolio, Calendar) with `safe-area-inset` padding.
 
 `package.json` and `capacitor.config.json` name a Capacitor 6 iOS shell (`appId` `com.tickerlens.app`, `webDir` `src/tickerlens/static`). No `ios/` or `android/` directory is checked in. The interface that ships is the PWA.
 
@@ -189,7 +196,7 @@ Quarterly facts are aligned on the period end date. `fy` / `fp` labels from comp
 
 ### HTML first
 
-Pages are Jinja templates. HTMX swaps `partials/detail_data.html` and the watchlist fragments. JSON is limited to search suggestions and the health check.
+Pages are Jinja templates. HTMX swaps `partials/detail_data.html` and the watchlist fragments. JSON is limited to search suggestions, company price history, and the health check.
 
 ### Passcode, not accounts
 
